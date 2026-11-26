@@ -10,5 +10,20 @@
   "prConcurrentLimit": 0,
   "postUpdateOptions": [
     "gomodTidy"
+  ],
+  "packageRules": [
+    {
+      "description": "The golang CI image and the go directive in go.mod are the same Go version: update them in one MR.",
+      "matchDatasources": [
+        "docker",
+        "golang-version"
+      ],
+      "matchPackageNames": [
+        "golang",
+        "go"
+      ],
+      "groupName": "Go",
+      "rangeStrategy": "bump"
+    }
   ]
 }

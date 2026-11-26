@@ -195,4 +195,6 @@ To release:
    fails if the tag doesn't match `plugin.json`.
 
 Renovate keeps the CI images and Go modules up to date
-([`renovate.json`](renovate.json)).
+([`renovate.json`](renovate.json)). The `golang` CI image and the `go`
+directive in `go.mod` are one group, so a Go update changes both in the same
+merge request.
