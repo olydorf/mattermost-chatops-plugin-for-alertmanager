@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-version=$(python3 -c 'import json; print(json.load(open("plugin.json"))["version"])')
+version=$(sed -n 's/^  "version": *"\([^"]*\)".*/\1/p' plugin.json)
+[ -n "$version" ] || { echo "no version in plugin.json" >&2; exit 1; }
 
 rm -rf server/dist dist
 for arch in amd64 arm64; do

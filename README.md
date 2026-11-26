@@ -1,0 +1,198 @@
+# Mattermost ChatOps Plugin
+
+A server-only Mattermost plugin that turns Prometheus Alertmanager webhooks into
+chat-ops posts:
+
+- **One post per alert** in the alert channel. It changes state in place:
+  firing → acknowledged / silenced → resolved. Nothing is reposted.
+- **Buttons** on open alerts: 👀 Acknowledge, 🔕 Silence 1h / 24h, 🔔 Unsilence.
+- **Thread replies** record who did what, and when the alert resolved.
+- **Overview**: a pinned table of open alerts in its own channel, edited in
+  place.
+
+Posts come from the bot **Alert Bot** (`@alert-bot`), which the plugin creates.
+Requires Mattermost 11.7 or later; tested on 12.1 Team Edition.
+
+## What the posts look like
+
+Alert post in the alert channel (colour bar: red critical, orange warning, grey
+silenced, green resolved):
+
+```
+🔴 Firing: RAM Usage: RAM over 90% on server-02
+│ 🔥 Firing: RAM Usage · RAM over 90% on server-02      ← links to the alert rule
+│ Checks ram usage                                      ← description annotation
+│ Severity 🔴 critical      Folder Server Alerts
+│ Since    26.11. 18:35
+│ Status   👀 acknowledged by @marco at 26.11. 18:43
+│ [🔕 Silence 1h] [🔕 Silence 24h]
+```
+
+A silenced alert shows `🔕 Silenced: …` in both lines, a second Status line
+(`🔕 silenced by @marco until 26.11. 19:43`) and an 🔔 Unsilence button.
+
+Overview in the overview channel:
+
+```
+🚨 Open alerts: 2 (1 critical)
+|    | Alert          | Summary                   | Since              | Status           |
+| 🔴 | Monitor down   | wiki.olydorf.com is down  | 26.11. 18:19 (22m) | 👀 @marco 18:34  |
+| 🟠 | Disk Usage     | Disk 91% full on server-02| 26.11. 16:56 (2h)  | 🔥 firing        |
+```
+
+Rows are sorted by severity, then newest first; silenced alerts go last. Each
+alert name links to its post.
+
+Alertmanager fields used: the `alertname`, `severity` and `grafana_folder`
+labels, and the `summary` and `description` annotations. Other labels aren't
+shown.
+
+## Setup
+
+### 1. Channels
+
+Create two channels in the team, e.g. `alerts` for the alert posts and
+`alert-overview` for the overview. The bot joins both by itself. Nobody else
+should post in the overview channel; Team Edition can't make a channel
+read-only.
+
+Push notifications for alerts arrive only for people who set the alert channel
+to notify on **all messages**. Edits don't notify, so the overview channel stays
+quiet.
+
+### 2. Install
+
+Download `chatops-vX.Y.Z.tar.gz` from the project's
+[releases](https://gitlab.olydorf.com/it/mattermost-chatops-plugin/-/releases)
+(check it against `SHA256SUMS`), or build it with `./build.sh`. Then either:
+
+- upload it in **System Console → Plugins → Plugin Management** (needs
+  `PluginSettings.EnableUploads`), or
+- extract it into the server's `plugins/` directory and restart Mattermost.
+
+### 3. Settings
+
+**System Console → Plugins → Mattermost ChatOps Plugin**:
+
+| Setting          | Example                    | Notes                                                                                     |
+| ---------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
+| Team             | `olyit`                    | Team URL name                                                                             |
+| Channel          | `alerts`                   | Channel URL name for the alert posts                                                      |
+| Overview channel | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
+| Webhook Token    | (generated)                | Secret in the webhook URL. Regenerating it breaks the receiver until its URL is updated.  |
+| Alertmanager URL | `http://alertmanager:9093` | Optional, see [Without an Alertmanager URL](#without-an-alertmanager-url)                 |
+| Time zone        | `Europe/Berlin`            | IANA name, for the times in posts                                                         |
+
+In `config.json` the keys are lowercase under
+`PluginSettings.Plugins.chatops`: `teamname`, `channelname`,
+`overviewchannelname`, `webhooktoken`, `alertmanagerurl`, `timezone`.
+
+### 4. Alertmanager receiver
+
+```yaml
+route:
+  receiver: mattermost
+  group_by: ["..."] # one notification per alert
+receivers:
+  - name: mattermost
+    webhook_configs:
+      - url: https://mm.example.org/plugins/chatops/webhook?token=<Webhook Token>
+        send_resolved: true
+```
+
+- `send_resolved: true` is required, or posts never turn resolved.
+- Grouped notifications work too; the plugin handles each alert in them on its
+  own.
+- `repeat_interval` doesn't matter for the channel: repeats update the
+  existing post only when its labels or annotations changed.
+- Store the token outside the config file, e.g. with `url_file`.
+
+## Behaviour
+
+- **Identity.** An alert is identified by Alertmanager's fingerprint (a hash of
+  its labels). After it resolves, the same alert firing again gets a new post.
+- **Acknowledge** records who and when. It changes nothing in Alertmanager.
+- **Silence** creates an Alertmanager silence matching all labels of that one
+  alert, created by the clicking user. **Unsilence** expires it early.
+- **Sync every 5 minutes** (with an Alertmanager URL):
+  - resolves open alerts that Alertmanager no longer holds, e.g. when a
+    resolve notification was lost (the post notes "no longer active in
+    Alertmanager");
+  - when a silence created here runs out, resets the post and notes it in the
+    thread.
+- **Plugin start** redraws open alert posts whose content changed, so format
+  changes in an update reach existing posts. Unchanged posts aren't touched.
+- **State** lives in the plugin's key-value store. Resolved alerts are kept for
+  7 days so late button clicks still find them.
+- **Overview size.** The table stays under Mattermost's default post size
+  (16383 characters), roughly 60–100 rows. Beyond that it ends with
+  "…and N more".
+
+### Without an Alertmanager URL
+
+The plugin needs Alertmanager's API only for silences and the sync. If
+Alertmanager isn't reachable from the Mattermost server, leave the URL empty:
+
+- the silence buttons don't appear;
+- an alert whose resolve notification is lost stays open until it fires and
+  resolves again, or is resolved by the sync once a URL is set.
+
+### Limits
+
+- **Single node.** State changes are serialised inside the plugin process.
+  A Mattermost cluster with several app nodes isn't supported.
+- **Webhook token in the URL.** The plugin authenticates webhooks only by the
+  `token` query parameter. Keep the URL out of logs and repos.
+- **Markdown tables** can't hold line breaks, so the overview's status column
+  is shortened (`👀 @marco 18:34 · 🔕 until 19:43`).
+
+## Development
+
+Requires Go 1.27.
+
+```sh
+go test ./...   # unit tests (rendering, sorting, size limit)
+./build.sh      # dist/chatops-<version>.tar.gz with linux-amd64 and linux-arm64 binaries
+```
+
+`build.sh` sets `COPYFILE_DISABLE` and `--no-xattrs`: without them, macOS
+`tar` adds `._*` entries that Mattermost rejects ("Unable to find manifest").
+
+For an end-to-end test, run Mattermost and Alertmanager in Docker, point
+Alertmanager's webhook at `http://mattermost:8065/plugins/chatops/webhook`,
+upload the bundle and push test alerts to `POST /api/v2/alerts`. The
+`mattermost-team-edition` image is amd64-only; on Apple Silicon set
+`platform: linux/amd64`.
+
+Code layout (`server/`):
+
+| File              | Contents                                                       |
+| ----------------- | -------------------------------------------------------------- |
+| `plugin.go`       | Activation, bot, channel lookup, HTTP routes, 5-minute sync    |
+| `webhook.go`      | Alertmanager webhook: firing / resolved handling               |
+| `actions.go`      | Button handlers (acknowledge, silence, unsilence)              |
+| `posts.go`        | Creating and updating alert posts, overview post, sync logic   |
+| `render.go`       | Post and overview rendering (pure functions, unit-tested)      |
+| `store.go`        | Alert records in the key-value store                           |
+| `alertmanager.go` | Webhook payload types and Alertmanager API client              |
+
+## CI and releases
+
+The pipeline ([`.gitlab-ci.yml`](.gitlab-ci.yml)):
+
+| Job        | When                                 | Does                                                                                   |
+| ---------- | ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `gitleaks` | merge requests                       | Secret scan, from [`it/pipeline-templates`](https://gitlab.olydorf.com/it/pipeline-templates) |
+| `test`     | merge requests, `main`, release tags | `gofmt` check, `go vet`, unit tests                                                    |
+| `build`    | merge requests, `main`, release tags | `./build.sh`; the bundle is a job artifact for 30 days                                 |
+| `publish`  | release tags                         | Uploads the bundle and `SHA256SUMS` to the project's generic package registry          |
+| `release`  | release tags                         | Creates the GitLab release with links to both                                         |
+
+To release:
+
+1. Bump `version` in [`plugin.json`](plugin.json) in a merge request.
+2. After the merge, tag `main` with `v<version>`, e.g. `v0.2.0`. `publish`
+   fails if the tag doesn't match `plugin.json`.
+
+Renovate keeps the CI images and Go modules up to date
+([`renovate.json`](renovate.json)).
