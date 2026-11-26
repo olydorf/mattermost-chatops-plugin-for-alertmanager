@@ -1,0 +1,59 @@
+{
+  "id": "chatops",
+  "name": "Mattermost ChatOps Plugin",
+  "description": "Alertmanager alerts as chat-ops posts: one post per alert that turns resolved, acknowledge and silence buttons, and a pinned overview table of open alerts.",
+  "version": "0.1.0",
+  "min_server_version": "11.7.0",
+  "server": {
+    "executables": {
+      "linux-amd64": "server/dist/plugin-linux-amd64",
+      "linux-arm64": "server/dist/plugin-linux-arm64"
+    }
+  },
+  "settings_schema": {
+    "header": "Point Alertmanager's webhook receiver at `<site URL>/plugins/chatops/webhook?token=<Webhook Token>` with `send_resolved: true`.",
+    "settings": [
+      {
+        "key": "TeamName",
+        "display_name": "Team",
+        "type": "text",
+        "help_text": "Team URL name, e.g. `olyit`.",
+        "default": ""
+      },
+      {
+        "key": "ChannelName",
+        "display_name": "Channel",
+        "type": "text",
+        "help_text": "Channel URL name for the alert posts, e.g. `alerts`.",
+        "default": "alerts"
+      },
+      {
+        "key": "OverviewChannelName",
+        "display_name": "Overview channel",
+        "type": "text",
+        "help_text": "Channel URL name for the pinned table of open alerts, e.g. `alert-overview`. Leave empty to turn the overview off.",
+        "default": "alert-overview"
+      },
+      {
+        "key": "WebhookToken",
+        "display_name": "Webhook Token",
+        "type": "generated",
+        "help_text": "Secret in the webhook URL. Regenerating it breaks the Alertmanager receiver until its URL is updated."
+      },
+      {
+        "key": "AlertmanagerURL",
+        "display_name": "Alertmanager URL",
+        "type": "text",
+        "help_text": "Optional. Alertmanager API base URL reachable from the Mattermost server, e.g. `http://alertmanager:9093`. Enables the silence buttons and a sync every 5 minutes that closes alerts whose resolve notification was missed.",
+        "default": ""
+      },
+      {
+        "key": "Timezone",
+        "display_name": "Time zone",
+        "type": "text",
+        "help_text": "IANA time zone for times shown in posts.",
+        "default": "Europe/Berlin"
+      }
+    ]
+  }
+}
