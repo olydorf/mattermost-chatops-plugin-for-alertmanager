@@ -123,7 +123,7 @@ func (p *Plugin) ServeHTTP(_ *plugin.Context, w http.ResponseWriter, r *http.Req
 }
 
 func (p *Plugin) tokenValid(r *http.Request) bool {
-	want := p.getConfiguration().WebhookToken
+	want := p.getConfiguration().webhookToken()
 	got := r.URL.Query().Get("token")
 	return want != "" && subtle.ConstantTimeCompare([]byte(want), []byte(got)) == 1
 }
@@ -144,10 +144,14 @@ func (p *Plugin) renderCtx() renderContext {
 }
 
 func (p *Plugin) amClient() *amClient {
-	if u := p.getConfiguration().alertmanagerURL(); u != "" {
-		return newAMClient(u)
+	cfg := p.getConfiguration()
+	u := cfg.alertmanagerURL()
+	if u == "" {
+		return nil
 	}
-	return nil
+	client := newAMClient(u)
+	client.user, client.password = cfg.alertmanagerAuth()
+	return client
 }
 
 func (p *Plugin) syncLoop() {

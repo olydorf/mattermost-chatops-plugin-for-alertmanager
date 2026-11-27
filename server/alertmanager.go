@@ -55,8 +55,10 @@ type silence struct {
 }
 
 type amClient struct {
-	baseURL string
-	http    *http.Client
+	baseURL  string
+	user     string // basic auth when set
+	password string
+	http     *http.Client
 }
 
 func newAMClient(baseURL string) *amClient {
@@ -78,6 +80,9 @@ func (c *amClient) do(ctx context.Context, method, path string, body, out any) e
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.user != "" {
+		req.SetBasicAuth(c.user, c.password)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {

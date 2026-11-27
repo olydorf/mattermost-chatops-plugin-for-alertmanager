@@ -74,18 +74,30 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 
 **System Console → Plugins → Mattermost ChatOps Plugin**:
 
-| Setting          | Example                    | Notes                                                                                     |
-| ---------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
-| Team             | `olyit`                    | Team URL name                                                                             |
-| Channel          | `alerts`                   | Channel URL name for the alert posts                                                      |
-| Overview channel | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
-| Webhook Token    | (generated)                | Secret in the webhook URL. Regenerating it breaks the receiver until its URL is updated.  |
-| Alertmanager URL | `http://alertmanager:9093` | Optional, see [Without an Alertmanager URL](#without-an-alertmanager-url)                 |
-| Time zone        | `Europe/Berlin`            | IANA name, for the times in posts                                                         |
+| Setting               | Example                    | Notes                                                                                     |
+| --------------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
+| Team                  | `it`                       | Team URL name                                                                             |
+| Channel               | `alerts`                   | Channel URL name for the alert posts                                                      |
+| Overview channel      | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
+| Webhook Token         | (generated)                | Secret in the webhook URL. Regenerating it breaks the receiver until its URL is updated. Overridden by `CHATOPS_WEBHOOK_TOKEN` (below). |
+| Alertmanager URL      | `http://alertmanager:9093` | Optional, see [Without an Alertmanager URL](#without-an-alertmanager-url). May include a path, e.g. behind a reverse proxy. |
+| Alertmanager username | `chatops`                  | Optional. Basic auth user for the Alertmanager URL; the password comes from `CHATOPS_ALERTMANAGER_PASSWORD` (below). |
+| Time zone             | `Europe/Berlin`            | IANA name, for the times in posts                                                         |
 
 In `config.json` the keys are lowercase under
 `PluginSettings.Plugins.chatops`: `teamname`, `channelname`,
-`overviewchannelname`, `webhooktoken`, `alertmanagerurl`, `timezone`.
+`overviewchannelname`, `webhooktoken`, `alertmanagerurl`,
+`alertmanagerusername`, `timezone`.
+
+**Secrets from the environment.** Plugins inherit the Mattermost server's
+environment, so the secrets can stay out of `config.json`:
+
+| Variable                        | Use                                                                 |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `CHATOPS_WEBHOOK_TOKEN`         | Webhook token; wins over the Webhook Token setting when set         |
+| `CHATOPS_ALERTMANAGER_PASSWORD` | Basic auth password, sent only when Alertmanager username is set    |
+
+Set them on the Mattermost container. Changing one takes a Mattermost restart.
 
 ### 4. Alertmanager receiver
 

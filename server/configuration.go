@@ -1,21 +1,41 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"time"
 )
 
+// Secrets from the Mattermost server's environment win over the settings, so they can stay out of config.json.
+const (
+	envWebhookToken         = "CHATOPS_WEBHOOK_TOKEN"
+	envAlertmanagerPassword = "CHATOPS_ALERTMANAGER_PASSWORD"
+)
+
 type configuration struct {
-	TeamName            string
-	ChannelName         string
-	OverviewChannelName string
-	WebhookToken        string
-	AlertmanagerURL     string
-	Timezone            string
+	TeamName             string
+	ChannelName          string
+	OverviewChannelName  string
+	WebhookToken         string
+	AlertmanagerURL      string
+	AlertmanagerUsername string
+	Timezone             string
+}
+
+func (c *configuration) webhookToken() string {
+	if t := os.Getenv(envWebhookToken); t != "" {
+		return t
+	}
+	return c.WebhookToken
 }
 
 func (c *configuration) alertmanagerURL() string {
 	return strings.TrimRight(strings.TrimSpace(c.AlertmanagerURL), "/")
+}
+
+// alertmanagerAuth returns the basic auth credentials, or "" for no auth.
+func (c *configuration) alertmanagerAuth() (user, password string) {
+	return strings.TrimSpace(c.AlertmanagerUsername), os.Getenv(envAlertmanagerPassword)
 }
 
 func (c *configuration) location() *time.Location {
