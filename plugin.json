@@ -2,7 +2,7 @@
   "id": "chatops",
   "name": "Mattermost ChatOps Plugin",
   "description": "Alertmanager alerts as chat-ops posts: one post per alert that turns resolved, acknowledge and silence buttons, and a pinned overview table of open alerts.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "min_server_version": "11.7.0",
   "server": {
     "executables": {
@@ -38,13 +38,20 @@
         "key": "WebhookToken",
         "display_name": "Webhook Token",
         "type": "generated",
-        "help_text": "Secret in the webhook URL. Regenerating it breaks the Alertmanager receiver until its URL is updated."
+        "help_text": "Secret in the webhook URL. The environment variable `CHATOPS_WEBHOOK_TOKEN` on the Mattermost server overrides it. Regenerating it breaks the receiver until its URL is updated."
       },
       {
         "key": "AlertmanagerURL",
         "display_name": "Alertmanager URL",
         "type": "text",
-        "help_text": "Optional. Alertmanager API base URL reachable from the Mattermost server, e.g. `http://alertmanager:9093`. Enables the silence buttons and a sync every 5 minutes that closes alerts whose resolve notification was missed.",
+        "help_text": "Optional. Alertmanager API base URL reachable from the Mattermost server, e.g. `http://alertmanager:9093` or `https://monitoring.example.org/alertmanager`. Enables the silence buttons and a sync every 5 minutes that closes alerts whose resolve notification was missed.",
+        "default": ""
+      },
+      {
+        "key": "AlertmanagerUsername",
+        "display_name": "Alertmanager username",
+        "type": "text",
+        "help_text": "Optional. Basic auth user for the Alertmanager URL. The password comes from the environment variable `CHATOPS_ALERTMANAGER_PASSWORD` on the Mattermost server.",
         "default": ""
       },
       {
