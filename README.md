@@ -36,11 +36,22 @@ Overview in the overview channel, as a list (default):
 ```
 🚨 Open alerts: 2 (1 critical)
 
-• 🔴 Monitor down · wiki.olydorf.com is down
-  since 26.11. 18:19 (22m) · 👀 @marco 18:34
-• 🟠 Disk Usage · Disk 91% full on server-02
-  since 26.11. 16:56 (2h 0m) · 🔥 firing
+• 🔴 Monitor down
+  wiki.olydorf.com is down
+  since 26.11. 18:19 · 22m
+  👀 marco 18:34
+• 🟠 Disk Usage
+  Disk 91% full on server-02
+  since 26.11. 16:56 · 2h 0m
+  🔥 firing
+
+Updated 26.11. 18:41
 ```
+
+One short line per fact, so the lines don't wrap mid-way on a phone: alert
+name, summary (left out when it equals the name), start and age, status. An
+alert that is both acknowledged and silenced gets two status lines. Usernames
+appear without `@`, so the overview mentions nobody.
 
 or as a table (setting **Overview layout**), which is wider than a phone
 screen in the mobile app:
@@ -48,7 +59,7 @@ screen in the mobile app:
 ```
 🚨 Open alerts: 2 (1 critical)
 |    | Alert          | Summary                   | Since              | Status           |
-| 🔴 | Monitor down   | wiki.olydorf.com is down  | 26.11. 18:19 (22m) | 👀 @marco 18:34  |
+| 🔴 | Monitor down   | wiki.olydorf.com is down  | 26.11. 18:19 (22m) | 👀 marco 18:34   |
 | 🟠 | Disk Usage     | Disk 91% full on server-02| 26.11. 16:56 (2h)  | 🔥 firing        |
 ```
 
@@ -169,7 +180,7 @@ Alertmanager isn't reachable from the Mattermost server, leave the URL empty:
 - **Webhook token in the URL.** The plugin authenticates webhooks only by the
   `token` query parameter. Keep the URL out of logs and repos.
 - **Markdown tables** can't hold line breaks, so the overview's status is
-  shortened (`👀 @marco 18:34 · 🔕 until 19:43`) in both layouts.
+  shortened (`👀 marco 18:34 · 🔕 until 19:43`) in the table layout.
 
 ## Development
 

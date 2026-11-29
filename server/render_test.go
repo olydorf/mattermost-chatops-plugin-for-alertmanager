@@ -60,22 +60,26 @@ func TestOverviewList(t *testing.T) {
 	now := time.Date(2026, 11, 26, 18, 0, 0, 0, time.UTC)
 	crit := rec("2", "Monitor down", "critical", "wiki | down", now.Add(-10*time.Minute))
 	crit.AckBy, crit.AckAt = "marco", now.Add(-5*time.Minute)
-	warn := rec("1", "Disk Usage", "warning", "Disk 91%", now.Add(-3*time.Hour))
+	crit.SilenceID, crit.SilencedBy, crit.SilencedTill = "s", "marco", now.Add(time.Hour)
+	warn := rec("1", "Disk Usage", "warning", "Disk Usage", now.Add(-3*time.Hour)) // summary = name
 
 	msg := overviewMessage([]*alertRecord{warn, crit}, testCtx(now))
 
-	if strings.Contains(msg, "| Alert |") {
-		t.Errorf("list layout rendered a table: %q", msg)
+	want := "#### 🚨 Open alerts: 2\n\n" +
+		"- 🟠 **[Disk Usage](https://mm.example.org/it/pl/post1)**\n" +
+		"  since 26.11. 15:00 · 3h 0m\n" +
+		"  🔥 firing\n" +
+		"- 🔴 **[Monitor down](https://mm.example.org/it/pl/post2)**\n" +
+		"  wiki | down\n" +
+		"  since 26.11. 17:50 · 10m\n" +
+		"  👀 marco 17:55\n" +
+		"  🔕 until 19:00\n" +
+		"\n_Updated 26.11. 18:00_"
+	if msg != want {
+		t.Errorf("list overview:\n got %q\nwant %q", msg, want)
 	}
-	for _, line := range []string{
-		"- 🔴 **[Monitor down](https://mm.example.org/it/pl/post2)** · wiki | down",
-		"  since 26.11. 17:50 (10m) · 👀 @marco 17:55",
-		"- 🟠 **[Disk Usage](https://mm.example.org/it/pl/post1)** · Disk 91%",
-		"  since 26.11. 15:00 (3h 0m) · 🔥 firing",
-	} {
-		if !strings.Contains(msg, line+"\n") {
-			t.Errorf("missing line %q in:\n%s", line, msg)
-		}
+	if strings.Contains(msg, "@") {
+		t.Errorf("overview mentions someone: %q", msg)
 	}
 }
 
@@ -153,7 +157,7 @@ func TestStatusAckAndSilence(t *testing.T) {
 	if got, want := statusLine(r, ctx), "👀 acknowledged by @admin at 26.11. 18:34\n🔕 silenced by @admin until 26.11. 19:40"; got != want {
 		t.Errorf("post status:\n got %q\nwant %q", got, want)
 	}
-	if got, want := statusCell(r, ctx), "👀 @admin 18:34 · 🔕 until 19:40"; got != want {
+	if got, want := statusCell(r, ctx), "👀 admin 18:34 · 🔕 until 19:40"; got != want {
 		t.Errorf("table status: got %q want %q", got, want)
 	}
 	r.SilencedTill = now.Add(30 * time.Hour)
