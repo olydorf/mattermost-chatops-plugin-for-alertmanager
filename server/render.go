@@ -28,6 +28,7 @@ type renderContext struct {
 	siteURL        string
 	teamName       string
 	silenceEnabled bool
+	tableLayout    bool // overview as a Markdown table instead of a list
 }
 
 func (rc renderContext) fmtTime(t time.Time) string {
@@ -206,12 +207,17 @@ func alertAttachment(rec *alertRecord, rc renderContext) *model.MessageAttachmen
 	return att
 }
 
-func tableCell(s string) string {
+// oneLine collapses whitespace and shortens s for the overview.
+func oneLine(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
 	if utf8.RuneCountInString(s) > summaryMaxRunes {
 		s = string([]rune(s)[:summaryMaxRunes-1]) + "…"
 	}
-	return strings.ReplaceAll(s, "|", `\|`)
+	return s
+}
+
+func tableCell(s string) string {
+	return strings.ReplaceAll(oneLine(s), "|", `\|`)
 }
 
 func sortForOverview(recs []*alertRecord, now time.Time) {
@@ -246,22 +252,37 @@ func overviewMessage(recs []*alertRecord, rc renderContext) string {
 	if critical > 0 {
 		fmt.Fprintf(&b, " (%d critical)", critical)
 	}
-	b.WriteString("\n\n| | Alert | Summary | Since | Status |\n|:--|:--|:--|:--|:--|\n")
+	b.WriteString("\n\n")
+	if rc.tableLayout {
+		b.WriteString("| | Alert | Summary | Since | Status |\n|:--|:--|:--|:--|:--|\n")
+	}
 
 	for i, r := range recs {
-		alert := tableCell(r.name())
-		if r.PostID != "" {
-			alert = fmt.Sprintf("[%s](%s/%s/pl/%s)", alert, rc.siteURL, rc.teamName, r.PostID)
+		var entry string
+		if rc.tableLayout {
+			entry = fmt.Sprintf("| %s | %s | %s | %s (%s) | %s |\n",
+				severityIcon(r.severity()), alertLink(tableCell(r.name()), r, rc), tableCell(summaryOf(r)),
+				rc.fmtTime(r.StartsAt), humanDuration(rc.now.Sub(r.StartsAt)), tableCell(statusCell(r, rc)))
+		} else {
+			// Two lines per alert, so it fits a phone screen.
+			entry = fmt.Sprintf("- %s **%s** · %s\n  since %s (%s) · %s\n",
+				severityIcon(r.severity()), alertLink(oneLine(r.name()), r, rc), oneLine(summaryOf(r)),
+				rc.fmtTime(r.StartsAt), humanDuration(rc.now.Sub(r.StartsAt)), statusCell(r, rc))
 		}
-		row := fmt.Sprintf("| %s | %s | %s | %s (%s) | %s |\n",
-			severityIcon(r.severity()), alert, tableCell(summaryOf(r)),
-			rc.fmtTime(r.StartsAt), humanDuration(rc.now.Sub(r.StartsAt)), tableCell(statusCell(r, rc)))
-		if b.Len()+len(row)+len(footer)+64 > overviewBudget {
-			fmt.Fprintf(&b, "\n_…and %d more, see the alert posts in this channel_", len(recs)-i)
+		if b.Len()+len(entry)+len(footer)+64 > overviewBudget {
+			fmt.Fprintf(&b, "\n_…and %d more, see the alert posts_", len(recs)-i)
 			break
 		}
-		b.WriteString(row)
+		b.WriteString(entry)
 	}
 	b.WriteString(footer)
 	return b.String()
+}
+
+// alertLink links an alert's name to its post.
+func alertLink(name string, r *alertRecord, rc renderContext) string {
+	if r.PostID == "" {
+		return name
+	}
+	return fmt.Sprintf("[%s](%s/%s/pl/%s)", name, rc.siteURL, rc.teamName, r.PostID)
 }

@@ -34,7 +34,9 @@ func TestOverviewOrderAndEscaping(t *testing.T) {
 	silencedCrit := rec("3", "Monitor down", "critical", "cloud down", now.Add(-time.Minute))
 	silencedCrit.SilenceID, silencedCrit.SilencedBy, silencedCrit.SilencedTill = "s", "marco", now.Add(time.Hour)
 
-	msg := overviewMessage([]*alertRecord{warnOld, silencedCrit, crit}, testCtx(now))
+	ctx := testCtx(now)
+	ctx.tableLayout = true
+	msg := overviewMessage([]*alertRecord{warnOld, silencedCrit, crit}, ctx)
 
 	if !strings.Contains(msg, "Open alerts: 3 (1 critical)") {
 		t.Errorf("header: %q", msg)
@@ -54,18 +56,45 @@ func TestOverviewOrderAndEscaping(t *testing.T) {
 	}
 }
 
+func TestOverviewList(t *testing.T) {
+	now := time.Date(2026, 11, 26, 18, 0, 0, 0, time.UTC)
+	crit := rec("2", "Monitor down", "critical", "wiki | down", now.Add(-10*time.Minute))
+	crit.AckBy, crit.AckAt = "marco", now.Add(-5*time.Minute)
+	warn := rec("1", "Disk Usage", "warning", "Disk 91%", now.Add(-3*time.Hour))
+
+	msg := overviewMessage([]*alertRecord{warn, crit}, testCtx(now))
+
+	if strings.Contains(msg, "| Alert |") {
+		t.Errorf("list layout rendered a table: %q", msg)
+	}
+	for _, line := range []string{
+		"- 🔴 **[Monitor down](https://mm.example.org/it/pl/post2)** · wiki | down",
+		"  since 26.11. 17:50 (10m) · 👀 @marco 17:55",
+		"- 🟠 **[Disk Usage](https://mm.example.org/it/pl/post1)** · Disk 91%",
+		"  since 26.11. 15:00 (3h 0m) · 🔥 firing",
+	} {
+		if !strings.Contains(msg, line+"\n") {
+			t.Errorf("missing line %q in:\n%s", line, msg)
+		}
+	}
+}
+
 func TestOverviewStaysWithinBudget(t *testing.T) {
 	now := time.Now()
-	var recs []*alertRecord
-	for i := 0; i < 400; i++ {
-		recs = append(recs, rec(string(rune('a'+i%26))+strings.Repeat("x", i%7), "Rule", "warning", strings.Repeat("long summary text ", 20), now))
-	}
-	msg := overviewMessage(recs, testCtx(now))
-	if len(msg) > overviewBudget {
-		t.Fatalf("overview is %d bytes, budget %d", len(msg), overviewBudget)
-	}
-	if !strings.Contains(msg, "more, see the alert posts") {
-		t.Errorf("truncation note missing")
+	for _, table := range []bool{false, true} {
+		var recs []*alertRecord
+		for i := 0; i < 400; i++ {
+			recs = append(recs, rec(string(rune('a'+i%26))+strings.Repeat("x", i%7), "Rule", "warning", strings.Repeat("long summary text ", 20), now))
+		}
+		ctx := testCtx(now)
+		ctx.tableLayout = table
+		msg := overviewMessage(recs, ctx)
+		if len(msg) > overviewBudget {
+			t.Fatalf("table=%v: overview is %d bytes, budget %d", table, len(msg), overviewBudget)
+		}
+		if !strings.Contains(msg, "more, see the alert posts_") {
+			t.Errorf("table=%v: truncation note missing", table)
+		}
 	}
 }
 

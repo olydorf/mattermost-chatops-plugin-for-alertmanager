@@ -31,7 +31,19 @@ silenced, green resolved):
 A silenced alert shows `🔕 Silenced: …` in both lines, a second Status line
 (`🔕 silenced by @marco until 26.11. 19:43`) and an 🔔 Unsilence button.
 
-Overview in the overview channel:
+Overview in the overview channel, as a list (default):
+
+```
+🚨 Open alerts: 2 (1 critical)
+
+• 🔴 Monitor down · wiki.olydorf.com is down
+  since 26.11. 18:19 (22m) · 👀 @marco 18:34
+• 🟠 Disk Usage · Disk 91% full on server-02
+  since 26.11. 16:56 (2h 0m) · 🔥 firing
+```
+
+or as a table (setting **Overview layout**), which is wider than a phone
+screen in the mobile app:
 
 ```
 🚨 Open alerts: 2 (1 critical)
@@ -40,8 +52,8 @@ Overview in the overview channel:
 | 🟠 | Disk Usage     | Disk 91% full on server-02| 26.11. 16:56 (2h)  | 🔥 firing        |
 ```
 
-Rows are sorted by severity, then newest first; silenced alerts go last. Each
-alert name links to its post.
+Alerts are sorted by severity, then newest first; silenced alerts go last.
+Each alert name links to its post.
 
 Alertmanager fields used: the `alertname`, `severity` and `grafana_folder`
 labels, and the `summary` and `description` annotations. Other labels aren't
@@ -79,6 +91,7 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 | Team                  | `it`                       | Team URL name                                                                             |
 | Channel               | `alerts`                   | Channel URL name for the alert posts                                                      |
 | Overview channel      | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
+| Overview layout       | `list`                     | `list` (two lines per alert, fits phones) or `table`                                      |
 | Webhook Token         | (generated)                | Secret in the webhook URL. Regenerating it breaks the receiver until its URL is updated. Overridden by `CHATOPS_WEBHOOK_TOKEN` (below). |
 | Alertmanager URL      | `http://alertmanager:9093` | Optional, see [Without an Alertmanager URL](#without-an-alertmanager-url). May include a path, e.g. behind a reverse proxy. |
 | Alertmanager username | `chatops`                  | Optional. Basic auth user for the Alertmanager URL; the password comes from `CHATOPS_ALERTMANAGER_PASSWORD` (below). |
@@ -86,7 +99,7 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 
 In `config.json` the keys are lowercase under
 `PluginSettings.Plugins.chatops`: `teamname`, `channelname`,
-`overviewchannelname`, `webhooktoken`, `alertmanagerurl`,
+`overviewchannelname`, `overviewlayout`, `webhooktoken`, `alertmanagerurl`,
 `alertmanagerusername`, `timezone`.
 
 **Secrets from the environment.** Plugins inherit the Mattermost server's
@@ -155,8 +168,8 @@ Alertmanager isn't reachable from the Mattermost server, leave the URL empty:
   A Mattermost cluster with several app nodes isn't supported.
 - **Webhook token in the URL.** The plugin authenticates webhooks only by the
   `token` query parameter. Keep the URL out of logs and repos.
-- **Markdown tables** can't hold line breaks, so the overview's status column
-  is shortened (`👀 @marco 18:34 · 🔕 until 19:43`).
+- **Markdown tables** can't hold line breaks, so the overview's status is
+  shortened (`👀 @marco 18:34 · 🔕 until 19:43`) in both layouts.
 
 ## Development
 
