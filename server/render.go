@@ -105,17 +105,23 @@ func statusLine(rec *alertRecord, rc renderContext) string {
 
 // statusCell is statusLine for a table cell: Markdown tables can't break lines, so it stays short.
 func statusCell(rec *alertRecord, rc renderContext) string {
+	return strings.Join(overviewStatus(rec, rc), " · ")
+}
+
+// overviewStatus is the short status for the overview. Usernames go without "@":
+// the overview is no place for mentions.
+func overviewStatus(rec *alertRecord, rc renderContext) []string {
 	var parts []string
 	if rec.AckBy != "" {
-		parts = append(parts, fmt.Sprintf("👀 @%s %s", rec.AckBy, rc.fmtShort(rec.AckAt)))
+		parts = append(parts, fmt.Sprintf("👀 %s %s", rec.AckBy, rc.fmtShort(rec.AckAt)))
 	}
 	if rec.silenced(rc.now) {
 		parts = append(parts, "🔕 until "+rc.fmtShort(rec.SilencedTill))
 	}
 	if len(parts) == 0 {
-		return "🔥 firing"
+		return []string{"🔥 firing"}
 	}
-	return strings.Join(parts, " · ")
+	return parts
 }
 
 // fmtShort leaves out the date for times today.
@@ -235,7 +241,7 @@ func sortForOverview(recs []*alertRecord, now time.Time) {
 
 // overviewMessage renders the pinned overview: a Markdown table of open alerts.
 func overviewMessage(recs []*alertRecord, rc renderContext) string {
-	footer := fmt.Sprintf("\n\n_Updated %s · newest first, silenced alerts last_", rc.fmtTime(rc.now))
+	footer := fmt.Sprintf("\n_Updated %s_", rc.fmtTime(rc.now))
 	if len(recs) == 0 {
 		return "#### ✅ No open alerts" + footer
 	}
@@ -264,10 +270,14 @@ func overviewMessage(recs []*alertRecord, rc renderContext) string {
 				severityIcon(r.severity()), alertLink(tableCell(r.name()), r, rc), tableCell(summaryOf(r)),
 				rc.fmtTime(r.StartsAt), humanDuration(rc.now.Sub(r.StartsAt)), tableCell(statusCell(r, rc)))
 		} else {
-			// Two lines per alert, so it fits a phone screen.
-			entry = fmt.Sprintf("- %s **%s** · %s\n  since %s (%s) · %s\n",
-				severityIcon(r.severity()), alertLink(oneLine(r.name()), r, rc), oneLine(summaryOf(r)),
-				rc.fmtTime(r.StartsAt), humanDuration(rc.now.Sub(r.StartsAt)), statusCell(r, rc))
+			// One short line per fact, so nothing wraps mid-line on a phone screen.
+			lines := []string{severityIcon(r.severity()) + " **" + alertLink(oneLine(r.name()), r, rc) + "**"}
+			if s := oneLine(summaryOf(r)); s != oneLine(r.name()) {
+				lines = append(lines, s)
+			}
+			lines = append(lines, fmt.Sprintf("since %s · %s", rc.fmtTime(r.StartsAt), humanDuration(rc.now.Sub(r.StartsAt))))
+			lines = append(lines, overviewStatus(r, rc)...)
+			entry = "- " + strings.Join(lines, "\n  ") + "\n"
 		}
 		if b.Len()+len(entry)+len(footer)+64 > overviewBudget {
 			fmt.Fprintf(&b, "\n_…and %d more, see the alert posts_", len(recs)-i)

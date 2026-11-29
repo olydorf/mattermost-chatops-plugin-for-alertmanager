@@ -2,7 +2,7 @@
   "id": "chatops",
   "name": "Mattermost ChatOps Plugin",
   "description": "Alertmanager alerts as chat-ops posts: one post per alert that turns resolved, acknowledge and silence buttons, and a pinned overview table of open alerts.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "min_server_version": "11.7.0",
   "server": {
     "executables": {
@@ -38,7 +38,7 @@
         "key": "OverviewLayout",
         "display_name": "Overview layout",
         "type": "dropdown",
-        "help_text": "List: two lines per alert, fits phone screens. Table: one row per alert, wider than a phone screen in the mobile app.",
+        "help_text": "List: up to four short lines per alert (name, summary, since, status), fits phone screens. Table: one row per alert, wider than a phone screen in the mobile app.",
         "default": "list",
         "options": [
           {
