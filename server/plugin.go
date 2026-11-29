@@ -140,6 +140,7 @@ func (p *Plugin) renderCtx() renderContext {
 		siteURL:        siteURL,
 		teamName:       p.teamName,
 		silenceEnabled: cfg.alertmanagerURL() != "",
+		tableLayout:    strings.TrimSpace(cfg.OverviewLayout) == "table",
 	}
 }
 

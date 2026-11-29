@@ -19,6 +19,7 @@ type configuration struct {
 	WebhookToken         string
 	AlertmanagerURL      string
 	AlertmanagerUsername string
+	OverviewLayout       string // "list" (default) or "table"
 	Timezone             string
 }
 
