@@ -6,6 +6,7 @@ chat-ops posts:
 - **One post per alert** in the alert channel. It changes state in place:
   firing → acknowledged / silenced → resolved. Nothing is reposted.
 - **Buttons** on open alerts: 👀 Acknowledge, 🔕 Silence 1h / 24h, 🔔 Unsilence.
+  Only members of the alert channel can use them.
 - **Thread replies** record who did what, and when the alert resolved.
 - **Overview**: a pinned table of open alerts in its own channel, edited in
   place.
@@ -103,7 +104,7 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 | Channel               | `alerts`                   | Channel URL name for the alert posts                                                      |
 | Overview channel      | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
 | Overview layout       | `list`                     | `list` (two lines per alert, fits phones) or `table`                                      |
-| Webhook Token         | (generated)                | Secret in the webhook URL. Regenerating it breaks the receiver until its URL is updated. Overridden by `CHATOPS_WEBHOOK_TOKEN` (below). |
+| Webhook Token         | (generated)                | Secret Alertmanager sends as `Authorization: Bearer <token>`. Regenerating it breaks the receiver until its token is updated. Overridden by `CHATOPS_WEBHOOK_TOKEN` (below). |
 | Alertmanager URL      | `http://alertmanager:9093` | Optional, see [Without an Alertmanager URL](#without-an-alertmanager-url). May include a path, e.g. behind a reverse proxy. |
 | Alertmanager username | `chatops`                  | Optional. Basic auth user for the Alertmanager URL; the password comes from `CHATOPS_ALERTMANAGER_PASSWORD` (below). |
 | Time zone             | `Europe/Berlin`            | IANA name, for the times in posts                                                         |
@@ -132,8 +133,11 @@ route:
 receivers:
   - name: mattermost
     webhook_configs:
-      - url: https://mm.example.org/plugins/chatops/webhook?token=<Webhook Token>
+      - url: https://mm.example.org/plugins/chatops/webhook
         send_resolved: true
+        http_config:
+          authorization:
+            credentials_file: /path/to/webhook-token # contains the Webhook Token
 ```
 
 - `send_resolved: true` is required, or posts never turn resolved.
@@ -141,12 +145,17 @@ receivers:
   own.
 - `repeat_interval` doesn't matter for the channel: repeats update the
   existing post only when its labels or annotations changed.
-- Store the token outside the config file, e.g. with `url_file`.
+- The token goes only in the `Authorization` header. A token in the URL is
+  refused: it would end up in the access logs of any reverse proxy.
 
 ## Behaviour
 
 - **Identity.** An alert is identified by Alertmanager's fingerprint (a hash of
   its labels). After it resolves, the same alert firing again gets a new post.
+- **Who may click.** Any logged-in account could call the button URL, so the
+  plugin acts only for members of the alert channel, and only on the alert
+  whose post the button belongs to. Others get "Only members of the alert
+  channel can do this".
 - **Acknowledge** records who and when. It changes nothing in Alertmanager.
 - **Silence** creates an Alertmanager silence matching all labels of that one
   alert, created by the clicking user. **Unsilence** expires it early.
@@ -177,8 +186,8 @@ Alertmanager isn't reachable from the Mattermost server, leave the URL empty:
 
 - **Single node.** State changes are serialised inside the plugin process.
   A Mattermost cluster with several app nodes isn't supported.
-- **Webhook token in the URL.** The plugin authenticates webhooks only by the
-  `token` query parameter. Keep the URL out of logs and repos.
+- **Webhook token.** The plugin authenticates webhooks only by the bearer
+  token. Keep it out of logs and repos.
 - **Markdown tables** can't hold line breaks, so the overview's status is
   shortened (`👀 marco 18:34 · 🔕 until 19:43`) in the table layout.
 

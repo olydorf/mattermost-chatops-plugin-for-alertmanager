@@ -2,7 +2,7 @@
   "id": "chatops",
   "name": "Mattermost ChatOps Plugin",
   "description": "Alertmanager alerts as chat-ops posts: one post per alert that turns resolved, acknowledge and silence buttons, and a pinned overview table of open alerts.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "min_server_version": "11.7.0",
   "server": {
     "executables": {
@@ -11,7 +11,7 @@
     }
   },
   "settings_schema": {
-    "header": "Point Alertmanager's webhook receiver at `<site URL>/plugins/chatops/webhook?token=<Webhook Token>` with `send_resolved: true`.",
+    "header": "Point Alertmanager's webhook receiver at `<site URL>/plugins/chatops/webhook` with `send_resolved: true`, sending the Webhook Token as `Authorization: Bearer <token>`.",
     "settings": [
       {
         "key": "TeamName",
@@ -55,7 +55,7 @@
         "key": "WebhookToken",
         "display_name": "Webhook Token",
         "type": "generated",
-        "help_text": "Secret in the webhook URL. The environment variable `CHATOPS_WEBHOOK_TOKEN` on the Mattermost server overrides it. Regenerating it breaks the receiver until its URL is updated."
+        "help_text": "Secret Alertmanager sends as `Authorization: Bearer <token>`. The environment variable `CHATOPS_WEBHOOK_TOKEN` on the Mattermost server overrides it. Regenerating it breaks the receiver until its token is updated."
       },
       {
         "key": "AlertmanagerURL",

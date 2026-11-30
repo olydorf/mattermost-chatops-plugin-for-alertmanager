@@ -38,9 +38,24 @@ func (p *Plugin) handleAction(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
+	// Any logged-in account can call this URL; only members of the alert channel may act.
+	if p.channelID == "" {
+		writeActionResponse(w, "The alert channel isn't configured.")
+		return
+	}
+	if _, appErr := p.API.GetChannelMember(p.channelID, userID); appErr != nil {
+		writeActionResponse(w, "Only members of the alert channel can do this.")
+		return
+	}
+
 	rec, err := p.getRecord(fp)
 	if err != nil || rec == nil {
 		writeActionResponse(w, "This alert is no longer tracked.")
+		return
+	}
+	// The context comes from the client: the button must belong to this alert's post.
+	if req.PostId == "" || req.PostId != rec.PostID {
+		writeActionResponse(w, "This button doesn't belong to that alert.")
 		return
 	}
 	if rec.Resolved {
