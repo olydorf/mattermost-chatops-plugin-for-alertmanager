@@ -122,10 +122,12 @@ func (p *Plugin) ServeHTTP(_ *plugin.Context, w http.ResponseWriter, r *http.Req
 	}
 }
 
+// tokenValid checks "Authorization: Bearer <token>". Only the header counts: a token in
+// the URL would end up in reverse proxy access logs.
 func (p *Plugin) tokenValid(r *http.Request) bool {
 	want := p.getConfiguration().webhookToken()
-	got := r.URL.Query().Get("token")
-	return want != "" && subtle.ConstantTimeCompare([]byte(want), []byte(got)) == 1
+	got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	return ok && want != "" && subtle.ConstantTimeCompare([]byte(want), []byte(got)) == 1
 }
 
 func (p *Plugin) renderCtx() renderContext {
