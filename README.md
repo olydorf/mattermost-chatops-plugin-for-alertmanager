@@ -12,6 +12,9 @@ chat-ops posts:
   place.
 
 Posts come from the bot **Alert Bot** (`@alert-bot`), which the plugin creates.
+Its profile picture (a white bell on Mattermost blue, `assets/alert-bot.svg`)
+is compiled into the plugin and set at every start, so a picture changed by
+hand is overwritten.
 Requires Mattermost 11.7 or later; tested on 12.1 Team Edition.
 
 ## What the posts look like
@@ -238,6 +241,7 @@ Code layout (`server/`):
 | `webhook.go`      | Alertmanager webhook: firing / resolved handling               |
 | `actions.go`      | Button handlers (acknowledge, silence, unsilence)              |
 | `posts.go`        | Creating and updating alert posts, overview post, sync logic   |
+| `assets/alert-bot.png` | Alert Bot's profile picture, rendered from `../assets/alert-bot.svg` |
 | `render.go`       | Post and overview rendering (pure functions, unit-tested)      |
 | `store.go`        | Alert records in the key-value store                           |
 | `alertmanager.go` | Webhook payload types and Alertmanager API client              |
