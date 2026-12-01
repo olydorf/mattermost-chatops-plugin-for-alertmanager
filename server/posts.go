@@ -141,7 +141,48 @@ func (p *Plugin) refreshOverview() error {
 	return nil
 }
 
-// reconcile resolves open alerts that Alertmanager no longer holds, e.g. after a missed resolve notification.
+// missesBeforeResolve is how many syncs in a row an open alert must be missing from
+// Alertmanager before it counts as resolved. Alertmanager forgets alerts on a restart
+// until Grafana resends them (a minute or two), so a single miss means nothing.
+const missesBeforeResolve = 3
+
+// reconcilePlan compares the open alerts with Alertmanager's. It updates misses and
+// returns the alerts to resolve (missing missesBeforeResolve syncs in a row) and the
+// active alerts to adopt (unknown here or marked resolved, e.g. firing before the
+// plugin was installed). Silenced and inhibited alerts aren't adopted.
+func reconcilePlan(open []*alertRecord, active []apiAlert, misses map[string]int) (resolve []*alertRecord, adopt []apiAlert) {
+	present := make(map[string]bool, len(active))
+	for _, a := range active {
+		present[a.Fingerprint] = true
+	}
+	isOpen := make(map[string]bool, len(open))
+	for _, rec := range open {
+		isOpen[rec.Fingerprint] = true
+		if present[rec.Fingerprint] {
+			delete(misses, rec.Fingerprint)
+			continue
+		}
+		misses[rec.Fingerprint]++
+		if misses[rec.Fingerprint] >= missesBeforeResolve {
+			delete(misses, rec.Fingerprint)
+			resolve = append(resolve, rec)
+		}
+	}
+	for fp := range misses {
+		if !isOpen[fp] {
+			delete(misses, fp) // resolved meanwhile by a webhook
+		}
+	}
+	for _, a := range active {
+		if a.Status.State == "active" && a.Fingerprint != "" && !isOpen[a.Fingerprint] {
+			adopt = append(adopt, a)
+		}
+	}
+	return resolve, adopt
+}
+
+// reconcile brings the plugin in line with Alertmanager: it resolves alerts Alertmanager
+// has stopped holding (a lost resolve notification) and posts active alerts it missed.
 func (p *Plugin) reconcile() error {
 	client := p.amClient()
 	if client == nil {
@@ -153,19 +194,29 @@ func (p *Plugin) reconcile() error {
 	if err != nil {
 		return err
 	}
-	present := make(map[string]bool, len(active))
-	for _, a := range active {
-		present[a.Fingerprint] = true
-	}
 	recs, err := p.openRecords()
 	if err != nil {
 		return err
 	}
-	for _, rec := range recs {
-		if present[rec.Fingerprint] {
-			continue
-		}
+	if p.missing == nil {
+		p.missing = map[string]int{}
+	}
+	resolve, adopt := reconcilePlan(recs, active, p.missing)
+	for _, rec := range resolve {
 		if err := p.resolve(rec, time.Now(), "no longer active in Alertmanager"); err != nil {
+			return err
+		}
+	}
+	for _, a := range adopt {
+		err := p.handleFiring(webhookAlert{
+			Status:       "firing",
+			Labels:       a.Labels,
+			Annotations:  a.Annotations,
+			StartsAt:     a.StartsAt,
+			GeneratorURL: a.GeneratorURL,
+			Fingerprint:  a.Fingerprint,
+		})
+		if err != nil {
 			return err
 		}
 	}

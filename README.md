@@ -187,9 +187,15 @@ receivers:
 - **Silence** creates an Alertmanager silence matching all labels of that one
   alert, created by the clicking user. **Unsilence** expires it early.
 - **Sync every 5 minutes** (with an Alertmanager URL):
-  - resolves open alerts that Alertmanager no longer holds, e.g. when a
-    resolve notification was lost (the post notes "no longer active in
-    Alertmanager");
+  - resolves open alerts that Alertmanager hasn't held for 3 syncs in a row
+    (≈15 minutes), e.g. when a resolve notification was lost (the post notes
+    "no longer active in Alertmanager"). A single miss means nothing:
+    Alertmanager forgets alerts on a restart until Grafana resends them a
+    minute or two later;
+  - posts alerts that are active in Alertmanager but unknown here or marked
+    resolved, e.g. ones that fired before the plugin was installed or while
+    it wasn't reached. They're posted like new alerts, `@channel` included.
+    Silenced and inhibited alerts aren't;
   - when a silence created here runs out, resets the post and notes it in the
     thread.
 - **Overview channel cleanup** (setting on): new posts in the overview channel
