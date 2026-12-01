@@ -12,7 +12,7 @@ chat-ops posts:
   place.
 
 Posts come from the bot **Alert Bot** (`@alert-bot`), which the plugin creates.
-Its profile picture (a white bell on Mattermost blue, `assets/alert-bot.svg`)
+Its profile picture (a white bell on Mattermost navy, `assets/alert-bot.svg`)
 is compiled into the plugin and set at every start, so a picture changed by
 hand is overwritten.
 Requires Mattermost 11.7 or later; tested on 12.1 Team Edition.
