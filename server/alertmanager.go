@@ -31,9 +31,12 @@ type webhookAlert struct {
 
 // apiAlert is an alert from Alertmanager's API v2 (GET /api/v2/alerts).
 type apiAlert struct {
-	Fingerprint string            `json:"fingerprint"`
-	Labels      map[string]string `json:"labels"`
-	Status      struct {
+	Fingerprint  string            `json:"fingerprint"`
+	Labels       map[string]string `json:"labels"`
+	Annotations  map[string]string `json:"annotations"`
+	StartsAt     time.Time         `json:"startsAt"`
+	GeneratorURL string            `json:"generatorURL"`
+	Status       struct {
 		State      string   `json:"state"`
 		SilencedBy []string `json:"silencedBy"`
 	} `json:"status"`

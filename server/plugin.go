@@ -39,6 +39,8 @@ type Plugin struct {
 	channelID         string
 	overviewChannelID string // empty: overview disabled
 	teamName          string
+	// Syncs in a row in which Alertmanager didn't hold an open alert, by fingerprint.
+	missing map[string]int
 
 	stop chan struct{}
 	done chan struct{}
