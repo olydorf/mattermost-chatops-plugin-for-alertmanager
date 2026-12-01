@@ -17,8 +17,27 @@ func alertMessage(rec *alertRecord, rc renderContext) string {
 	case rec.silenced(rc.now):
 		return fmt.Sprintf("🔕 **Silenced:** %s", rec.name())
 	default:
-		return fmt.Sprintf("%s **Firing:** %s: %s", severityIcon(rec.severity()), rec.name(), summaryOf(rec))
+		msg := fmt.Sprintf("%s **Firing:** %s: %s", severityIcon(rec.severity()), rec.name(), summaryOf(rec))
+		// Only creating a post notifies; redrawing it after an acknowledgement drops
+		// the mention, which shows who still needs to look.
+		if rec.AckBy == "" && mentionFor(rc.firingMention, rec.severity()) {
+			msg += " · " + channelMention
+		}
+		return msg
 	}
+}
+
+// resolvedReply is the thread reply when an alert resolves. Editing the original post
+// never notifies, so a mention goes here.
+func resolvedReply(rec *alertRecord, rc renderContext) string {
+	msg := fmt.Sprintf("✅ Resolved after %s", humanDuration(rec.ResolvedAt.Sub(rec.StartsAt)))
+	if rec.ResolvedNote != "" {
+		msg += ": " + rec.ResolvedNote
+	}
+	if mentionFor(rc.resolvedMention, rec.severity()) {
+		msg += " · " + channelMention
+	}
+	return msg
 }
 
 func (p *Plugin) applyAlertContent(post *model.Post, rec *alertRecord, rc renderContext) {
@@ -71,11 +90,7 @@ func (p *Plugin) resolve(rec *alertRecord, at time.Time, note string) error {
 	if err := p.updateAlertPost(rec); err != nil {
 		p.API.LogWarn("Updating resolved alert post failed", "fingerprint", rec.Fingerprint, "error", err.Error())
 	}
-	msg := fmt.Sprintf("✅ Resolved after %s", humanDuration(at.Sub(rec.StartsAt)))
-	if note != "" {
-		msg += ": " + note
-	}
-	p.reply(rec, msg)
+	p.reply(rec, resolvedReply(rec, p.renderCtx()))
 	return p.saveRecord(rec)
 }
 

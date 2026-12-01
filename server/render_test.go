@@ -108,7 +108,7 @@ func TestAlertAttachmentStates(t *testing.T) {
 	r := rec("1", "CPU Usage", "critical", "CPU over 90% on server-01", now.Add(-time.Hour))
 
 	att := alertAttachment(r, ctx)
-	if msg := alertMessage(r, ctx); msg != "🔴 **Firing:** CPU Usage: CPU over 90% on server-01" {
+	if msg := alertMessage(r, ctx); msg != "🔴 **Firing:** CPU Usage: CPU over 90% on server-01 · @channel" {
 		t.Errorf("firing message %q", msg)
 	}
 	if att.Color != colorCritical || att.Title != "🔥 Firing: CPU Usage · CPU over 90% on server-01" || att.Text != "Checks CPU Usage" {
@@ -163,5 +163,62 @@ func TestStatusAckAndSilence(t *testing.T) {
 	r.SilencedTill = now.Add(30 * time.Hour)
 	if got := statusCell(r, ctx); !strings.Contains(got, "until 28.11. 00:40") {
 		t.Errorf("silence ending another day needs its date: %q", got)
+	}
+}
+
+func TestMentions(t *testing.T) {
+	now := time.Now()
+	cases := []struct {
+		setting, severity string
+		want              bool
+	}{
+		{"", "critical", true}, {"", "warning", false},
+		{"critical", "critical", true}, {"critical", "warning", false},
+		{"all", "warning", true}, {"all", "", true},
+		{"none", "critical", false},
+	}
+	for _, c := range cases {
+		ctx := testCtx(now)
+		ctx.firingMention, ctx.resolvedMention = c.setting, c.setting
+		r := rec("1", "X", c.severity, "s", now.Add(-time.Minute))
+
+		firing := alertMessage(r, ctx)
+		if got := strings.HasSuffix(firing, " · @channel"); got != c.want {
+			t.Errorf("firing setting=%q severity=%q: %q", c.setting, c.severity, firing)
+		}
+		r.Resolved, r.ResolvedAt = true, now
+		reply := resolvedReply(r, ctx)
+		if got := strings.HasSuffix(reply, " · @channel"); got != c.want {
+			t.Errorf("resolved setting=%q severity=%q: %q", c.setting, c.severity, reply)
+		}
+		if strings.Contains(alertMessage(r, ctx), "@channel") {
+			t.Errorf("resolved post still mentions: %q", alertMessage(r, ctx))
+		}
+	}
+}
+
+func TestMentionDropsOnceSomeoneTakesIt(t *testing.T) {
+	now := time.Now()
+	ctx := testCtx(now)
+	r := rec("1", "Monitor down", "critical", "wiki down", now.Add(-time.Minute))
+	r.AckBy, r.AckAt = "marco", now
+	if msg := alertMessage(r, ctx); strings.Contains(msg, "@channel") {
+		t.Errorf("acknowledged alert still mentions: %q", msg)
+	}
+	r.AckBy = ""
+	r.SilenceID, r.SilencedBy, r.SilencedTill = "s", "marco", now.Add(time.Hour)
+	if msg := alertMessage(r, ctx); strings.Contains(msg, "@channel") {
+		t.Errorf("silenced alert still mentions: %q", msg)
+	}
+}
+
+func TestResolvedReplyText(t *testing.T) {
+	now := time.Now()
+	ctx := testCtx(now)
+	ctx.resolvedMention = "none"
+	r := rec("1", "X", "warning", "s", now.Add(-2*time.Hour))
+	r.Resolved, r.ResolvedAt, r.ResolvedNote = true, now, "no longer active in Alertmanager"
+	if got, want := resolvedReply(r, ctx), "✅ Resolved after 2h 0m: no longer active in Alertmanager"; got != want {
+		t.Errorf("got %q want %q", got, want)
 	}
 }

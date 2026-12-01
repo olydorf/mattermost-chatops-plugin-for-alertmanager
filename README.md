@@ -80,9 +80,11 @@ Create two channels in the team, e.g. `alerts` for the alert posts and
 should post in the overview channel; Team Edition can't make a channel
 read-only.
 
-Push notifications for alerts arrive only for people who set the alert channel
-to notify on **all messages**. Edits don't notify, so the overview channel stays
-quiet.
+Mattermost notifies only on mentions by default. So the plugin adds
+`@channel` to new alerts and to the "Resolved" reply (settings **Mention
+@channel …**, default: critical alerts). For other alerts, people who want
+them set the alert channel to notify on **all messages**. Edits don't notify,
+so the overview channel stays quiet.
 
 ### 2. Install
 
@@ -104,6 +106,8 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 | Channel               | `alerts`                   | Channel URL name for the alert posts                                                      |
 | Overview channel      | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
 | Overview layout       | `list`                     | `list` (two lines per alert, fits phones) or `table`                                      |
+| Mention @channel on new alerts | `critical`        | `critical` (label `severity="critical"`), `all` or `none`. See [Notifications](#notifications). |
+| Mention @channel when resolved | `critical`        | Same choices, for the "Resolved" reply in the alert's thread.                            |
 | Webhook Token         | (generated)                | Secret Alertmanager sends as `Authorization: Bearer <token>`. Regenerating it breaks the receiver until its token is updated. Overridden by `CHATOPS_WEBHOOK_TOKEN` (below). |
 | Alertmanager URL      | `http://alertmanager:9093` | Optional, see [Without an Alertmanager URL](#without-an-alertmanager-url). May include a path, e.g. behind a reverse proxy. |
 | Alertmanager username | `chatops`                  | Optional. Basic auth user for the Alertmanager URL; the password comes from `CHATOPS_ALERTMANAGER_PASSWORD` (below). |
@@ -111,8 +115,8 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 
 In `config.json` the keys are lowercase under
 `PluginSettings.Plugins.chatops`: `teamname`, `channelname`,
-`overviewchannelname`, `overviewlayout`, `webhooktoken`, `alertmanagerurl`,
-`alertmanagerusername`, `timezone`.
+`overviewchannelname`, `overviewlayout`, `firingmention`, `resolvedmention`,
+`webhooktoken`, `alertmanagerurl`, `alertmanagerusername`, `timezone`.
 
 **Secrets from the environment.** Plugins inherit the Mattermost server's
 environment, so the secrets can stay out of `config.json`:
@@ -149,6 +153,23 @@ receivers:
   refused: it would end up in the access logs of any reverse proxy.
 
 ## Behaviour
+
+### Notifications
+
+- **New alert:** with a matching setting, the post's first line ends in
+  `@channel`, and every channel member is notified. It's at the end so the
+  push preview starts with the alert itself.
+- **Acknowledged or silenced:** the plugin redraws the post without
+  `@channel`. Edits never notify, so this is silent, and the channel shows
+  which alerts nobody has taken yet.
+- **Resolved:** the original post is edited (silent); the "✅ Resolved after
+  …" reply in its thread carries `@channel` when the setting matches.
+- **Repeats** from Alertmanager don't create posts, so they don't notify.
+- Mentions inside attachments don't notify in Mattermost, so the mention is
+  in the post text, not the card.
+- People who mute the channel or ignore channel mentions get nothing.
+
+### Alerts
 
 - **Identity.** An alert is identified by Alertmanager's fingerprint (a hash of
   its labels). After it resolves, the same alert firing again gets a new post.

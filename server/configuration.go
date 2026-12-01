@@ -20,6 +20,8 @@ type configuration struct {
 	AlertmanagerURL      string
 	AlertmanagerUsername string
 	OverviewLayout       string // "list" (default) or "table"
+	FiringMention        string // @channel on new alerts: "critical" (default), "all", "none"
+	ResolvedMention      string // @channel in the resolve reply: "critical" (default), "all", "none"
 	Timezone             string
 }
 
