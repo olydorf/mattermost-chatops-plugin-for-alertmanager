@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/subtle"
+	_ "embed"
 	"errors"
 	"fmt"
 	"net/http"
@@ -15,6 +16,11 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/pluginapi"
 )
+
+// Profile picture of Alert Bot, set at every start. Source: assets/alert-bot.svg.
+//
+//go:embed assets/alert-bot.png
+var botIcon []byte
 
 const (
 	pluginID     = "chatops"
@@ -44,7 +50,7 @@ func (p *Plugin) OnActivate() error {
 		Username:    "alert-bot",
 		DisplayName: "Alert Bot",
 		Description: "Posts Alertmanager alerts and keeps the open-alerts overview.",
-	})
+	}, pluginapi.ProfileImageBytes(botIcon))
 	if err != nil {
 		return fmt.Errorf("ensure bot: %w", err)
 	}
