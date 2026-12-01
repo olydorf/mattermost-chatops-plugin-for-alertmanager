@@ -13,16 +13,17 @@ const (
 )
 
 type configuration struct {
-	TeamName             string
-	ChannelName          string
-	OverviewChannelName  string
-	WebhookToken         string
-	AlertmanagerURL      string
-	AlertmanagerUsername string
-	OverviewLayout       string // "list" (default) or "table"
-	FiringMention        string // @channel on new alerts: "critical" (default), "all", "none"
-	ResolvedMention      string // @channel in the resolve reply: "critical" (default), "all", "none"
-	Timezone             string
+	TeamName                 string
+	ChannelName              string
+	OverviewChannelName      string
+	WebhookToken             string
+	AlertmanagerURL          string
+	AlertmanagerUsername     string
+	OverviewLayout           string // "list" (default) or "table"
+	KeepOverviewChannelClean bool   // delete every post in the overview channel but the overview
+	FiringMention            string // @channel on new alerts: "critical" (default), "all", "none"
+	ResolvedMention          string // @channel in the resolve reply: "critical" (default), "all", "none"
+	Timezone                 string
 }
 
 func (c *configuration) webhookToken() string {

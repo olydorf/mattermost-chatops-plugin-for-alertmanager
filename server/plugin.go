@@ -197,4 +197,5 @@ func (p *Plugin) sync() {
 	if err := p.refreshOverview(); err != nil {
 		p.API.LogError("Refreshing overview failed", "error", err.Error())
 	}
+	p.sweepOverviewChannel()
 }

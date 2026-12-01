@@ -79,9 +79,10 @@ shown.
 ### 1. Channels
 
 Create two channels in the team, e.g. `alerts` for the alert posts and
-`alert-overview` for the overview. The bot joins both by itself. Nobody else
-should post in the overview channel; Team Edition can't make a channel
-read-only.
+`alert-overview` for the overview. The bot joins both by itself. Team Edition
+can't make a channel read-only, so with **Keep the overview channel clean**
+(default on) the bot deletes every other post there: messages from people,
+replies, and system messages such as "… joined the channel".
 
 Mattermost notifies only on mentions by default. So the plugin adds
 `@channel` to new alerts and to the "Resolved" reply (settings **Mention
@@ -109,6 +110,7 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 | Channel               | `alerts`                   | Channel URL name for the alert posts                                                      |
 | Overview channel      | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
 | Overview layout       | `list`                     | `list` (two lines per alert, fits phones) or `table`                                      |
+| Keep the overview channel clean | `true`            | Deletes every post in the overview channel except the overview. See [Behaviour](#behaviour). |
 | Mention @channel on new alerts | `critical`        | `critical` (label `severity="critical"`), `all` or `none`. See [Notifications](#notifications). |
 | Mention @channel when resolved | `critical`        | Same choices, for the "Resolved" reply in the alert's thread.                            |
 | Webhook Token         | (generated)                | Secret Alertmanager sends as `Authorization: Bearer <token>`. Regenerating it breaks the receiver until its token is updated. Overridden by `CHATOPS_WEBHOOK_TOKEN` (below). |
@@ -118,7 +120,8 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 
 In `config.json` the keys are lowercase under
 `PluginSettings.Plugins.chatops`: `teamname`, `channelname`,
-`overviewchannelname`, `overviewlayout`, `firingmention`, `resolvedmention`,
+`overviewchannelname`, `overviewlayout`, `keepoverviewchannelclean`,
+`firingmention`, `resolvedmention`,
 `webhooktoken`, `alertmanagerurl`, `alertmanagerusername`, `timezone`.
 
 **Secrets from the environment.** Plugins inherit the Mattermost server's
@@ -189,6 +192,11 @@ receivers:
     Alertmanager");
   - when a silence created here runs out, resets the post and notes it in the
     thread.
+- **Overview channel cleanup** (setting on): new posts in the overview channel
+  are deleted right away, system messages included; the bot's own posts are
+  kept, since a new overview arrives before its ID is stored. At plugin start
+  and every 5 minutes a sweep deletes everything there except the current
+  overview (up to 2,000 posts per sweep).
 - **Plugin start** redraws open alert posts whose content changed, so format
   changes in an update reach existing posts. Unchanged posts aren't touched.
 - **State** lives in the plugin's key-value store. Resolved alerts are kept for
