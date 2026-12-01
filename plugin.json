@@ -2,7 +2,7 @@
   "id": "chatops",
   "name": "Mattermost ChatOps Plugin",
   "description": "Alertmanager alerts as chat-ops posts: one post per alert that turns resolved, acknowledge and silence buttons, and a pinned overview table of open alerts.",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "min_server_version": "11.7.0",
   "server": {
     "executables": {
@@ -50,6 +50,13 @@
             "value": "table"
           }
         ]
+      },
+      {
+        "key": "KeepOverviewChannelClean",
+        "display_name": "Keep the overview channel clean",
+        "type": "bool",
+        "help_text": "Deletes every post in the overview channel except the overview: messages from people, replies, and system messages such as \"… joined the channel\". New posts are deleted right away; a sweep every 5 minutes catches the rest.",
+        "default": true
       },
       {
         "key": "FiringMention",
