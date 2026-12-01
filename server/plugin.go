@@ -137,12 +137,14 @@ func (p *Plugin) renderCtx() renderContext {
 		siteURL = *s
 	}
 	return renderContext{
-		now:            time.Now(),
-		loc:            cfg.location(),
-		siteURL:        siteURL,
-		teamName:       p.teamName,
-		silenceEnabled: cfg.alertmanagerURL() != "",
-		tableLayout:    strings.TrimSpace(cfg.OverviewLayout) == "table",
+		now:             time.Now(),
+		loc:             cfg.location(),
+		siteURL:         siteURL,
+		teamName:        p.teamName,
+		silenceEnabled:  cfg.alertmanagerURL() != "",
+		tableLayout:     strings.TrimSpace(cfg.OverviewLayout) == "table",
+		firingMention:   strings.TrimSpace(cfg.FiringMention),
+		resolvedMention: strings.TrimSpace(cfg.ResolvedMention),
 	}
 }
 

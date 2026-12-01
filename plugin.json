@@ -2,7 +2,7 @@
   "id": "chatops",
   "name": "Mattermost ChatOps Plugin",
   "description": "Alertmanager alerts as chat-ops posts: one post per alert that turns resolved, acknowledge and silence buttons, and a pinned overview table of open alerts.",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "min_server_version": "11.7.0",
   "server": {
     "executables": {
@@ -48,6 +48,48 @@
           {
             "display_name": "Table",
             "value": "table"
+          }
+        ]
+      },
+      {
+        "key": "FiringMention",
+        "display_name": "Mention @channel on new alerts",
+        "type": "dropdown",
+        "help_text": "Adds @channel to the post of a new alert, so every channel member gets a notification. It drops out once someone acknowledges or silences the alert. \"Critical\" means the label severity=\"critical\".",
+        "default": "critical",
+        "options": [
+          {
+            "display_name": "Critical alerts",
+            "value": "critical"
+          },
+          {
+            "display_name": "All alerts",
+            "value": "all"
+          },
+          {
+            "display_name": "None",
+            "value": "none"
+          }
+        ]
+      },
+      {
+        "key": "ResolvedMention",
+        "display_name": "Mention @channel when resolved",
+        "type": "dropdown",
+        "help_text": "Adds @channel to the \"Resolved\" reply in the alert's thread. Editing the original post never notifies, so without it only people who follow the thread hear about it.",
+        "default": "critical",
+        "options": [
+          {
+            "display_name": "Critical alerts",
+            "value": "critical"
+          },
+          {
+            "display_name": "All alerts",
+            "value": "all"
+          },
+          {
+            "display_name": "None",
+            "value": "none"
           }
         ]
       },

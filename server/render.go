@@ -23,12 +23,29 @@ const (
 )
 
 type renderContext struct {
-	now            time.Time
-	loc            *time.Location
-	siteURL        string
-	teamName       string
-	silenceEnabled bool
-	tableLayout    bool // overview as a Markdown table instead of a list
+	now             time.Time
+	loc             *time.Location
+	siteURL         string
+	teamName        string
+	silenceEnabled  bool
+	tableLayout     bool // overview as a Markdown table instead of a list
+	firingMention   string
+	resolvedMention string
+}
+
+const channelMention = "@channel"
+
+// mentionFor reports whether a mention setting ("critical", "all", "none") covers an
+// alert of this severity. Empty or unknown settings count as "critical".
+func mentionFor(setting, severity string) bool {
+	switch setting {
+	case "all":
+		return true
+	case "none":
+		return false
+	default:
+		return severity == "critical"
+	}
 }
 
 func (rc renderContext) fmtTime(t time.Time) string {
