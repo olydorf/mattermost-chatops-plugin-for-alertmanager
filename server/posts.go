@@ -17,7 +17,7 @@ func alertMessage(rec *alertRecord, rc renderContext) string {
 	case rec.silenced(rc.now):
 		return fmt.Sprintf("🔕 **Silenced:** %s", rec.name())
 	default:
-		msg := fmt.Sprintf("%s **Firing:** %s: %s", severityIcon(rec.severity()), rec.name(), summaryOf(rec))
+		msg := fmt.Sprintf("%s **Firing:** %s", severityIcon(rec.severity()), headline(rec))
 		// Only creating a post notifies; redrawing it after an acknowledgement drops
 		// the mention, which shows who still needs to look.
 		if rec.AckBy == "" && mentionFor(rc.firingMention, rec.severity()) {
@@ -27,12 +27,22 @@ func alertMessage(rec *alertRecord, rc renderContext) string {
 	}
 }
 
+// headline names the alert in a post's plain text: alert name and summary, the
+// summary left out when it equals the name.
+func headline(rec *alertRecord) string {
+	if s := summaryOf(rec); s != rec.name() {
+		return rec.name() + ": " + s
+	}
+	return rec.name()
+}
+
 // resolvedReply is the thread reply when an alert resolves. Editing the original post
-// never notifies, so a mention goes here.
+// never notifies, so a mention goes here. It names the alert, since the notification
+// and the channel preview show only this text, not the post it replies to.
 func resolvedReply(rec *alertRecord, rc renderContext) string {
-	msg := fmt.Sprintf("✅ Resolved after %s", humanDuration(rec.ResolvedAt.Sub(rec.StartsAt)))
+	msg := fmt.Sprintf("✅ **Resolved:** %s · after %s", headline(rec), humanDuration(rec.ResolvedAt.Sub(rec.StartsAt)))
 	if rec.ResolvedNote != "" {
-		msg += ": " + rec.ResolvedNote
+		msg += " (" + rec.ResolvedNote + ")"
 	}
 	if mentionFor(rc.resolvedMention, rec.severity()) {
 		msg += " · " + channelMention

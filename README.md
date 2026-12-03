@@ -168,8 +168,10 @@ receivers:
 - **Acknowledged or silenced:** the plugin redraws the post without
   `@channel`. Edits never notify, so this is silent, and the channel shows
   which alerts nobody has taken yet.
-- **Resolved:** the original post is edited (silent); the "✅ Resolved after
-  …" reply in its thread carries `@channel` when the setting matches.
+- **Resolved:** the original post is edited (silent); a reply in its thread
+  carries `@channel` when the setting matches. It names the alert, since the
+  notification shows only the reply:
+  `✅ Resolved: Disk Usage: Disk 91% full on server-02 · after 2h 0m · @channel`.
 - **Repeats** from Alertmanager don't create posts, so they don't notify.
 - Mentions inside attachments don't notify in Mattermost, so the mention is
   in the post text, not the card.
