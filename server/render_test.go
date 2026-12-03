@@ -218,7 +218,14 @@ func TestResolvedReplyText(t *testing.T) {
 	ctx.resolvedMention = "none"
 	r := rec("1", "X", "warning", "s", now.Add(-2*time.Hour))
 	r.Resolved, r.ResolvedAt, r.ResolvedNote = true, now, "no longer active in Alertmanager"
-	if got, want := resolvedReply(r, ctx), "✅ Resolved after 2h 0m: no longer active in Alertmanager"; got != want {
+	if got, want := resolvedReply(r, ctx), "✅ **Resolved:** X: s · after 2h 0m (no longer active in Alertmanager)"; got != want {
 		t.Errorf("got %q want %q", got, want)
+	}
+
+	ctx.resolvedMention = "all"
+	r = rec("2", "Monitor down", "critical", "Monitor down", now.Add(-9*time.Minute))
+	r.Resolved, r.ResolvedAt = true, now
+	if got, want := resolvedReply(r, ctx), "✅ **Resolved:** Monitor down · after 9m · @channel"; got != want {
+		t.Errorf("summary equal to name: got %q want %q", got, want)
 	}
 }
