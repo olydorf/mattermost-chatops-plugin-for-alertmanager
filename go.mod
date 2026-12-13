@@ -1,6 +1,6 @@
 module gitlab.olydorf.com/it/mattermost-chatops-plugin
 
-go 1.27.4
+go 1.27.5
 
 require github.com/mattermost/mattermost/server/public v0.6.1
 
