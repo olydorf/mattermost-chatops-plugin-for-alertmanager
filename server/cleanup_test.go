@@ -19,17 +19,17 @@ func TestHookDeletesPostsInOverviewChannel(t *testing.T) {
 	api.On("DeletePost", "by-user").Return(nil)
 	api.On("DeletePost", "bot-joined").Return(nil)
 
-	p.MessageHasBeenPosted(nil, &model.Post{Id: "by-user", ChannelId: "overview-channel", UserId: "marco"})
+	p.MessageHasBeenPosted(nil, &model.Post{Id: "by-user", ChannelId: "overview-channel", UserId: "alice"})
 	p.MessageHasBeenPosted(nil, &model.Post{Id: "bot-joined", ChannelId: "overview-channel", UserId: "bot", Type: model.PostTypeJoinChannel})
 }
 
 func TestHookLeavesOtherPostsAlone(t *testing.T) {
 	p, _ := newCleanupPlugin(t, true) // the mock fails on any DeletePost
 	p.MessageHasBeenPosted(nil, &model.Post{Id: "overview", ChannelId: "overview-channel", UserId: "bot"})
-	p.MessageHasBeenPosted(nil, &model.Post{Id: "alert", ChannelId: "alerts-channel", UserId: "marco"})
+	p.MessageHasBeenPosted(nil, &model.Post{Id: "alert", ChannelId: "alerts-channel", UserId: "alice"})
 
 	off, _ := newCleanupPlugin(t, false)
-	off.MessageHasBeenPosted(nil, &model.Post{Id: "by-user", ChannelId: "overview-channel", UserId: "marco"})
+	off.MessageHasBeenPosted(nil, &model.Post{Id: "by-user", ChannelId: "overview-channel", UserId: "alice"})
 }
 
 func TestSweepKeepsOnlyTheOverview(t *testing.T) {
