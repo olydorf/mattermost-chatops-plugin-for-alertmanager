@@ -1,5 +1,7 @@
 # Mattermost ChatOps Plugin for Alertmanager
 
+<img src="assets/alert-bot.svg" alt="" width="96" align="right">
+
 A server-only Mattermost plugin that turns Prometheus Alertmanager webhooks into
 chat-ops posts:
 
@@ -92,8 +94,8 @@ so the overview channel stays quiet.
 
 ### 2. Install
 
-Download `chatops-vX.Y.Z.tar.gz` from the project's
-[releases](https://gitlab.olydorf.com/it/mattermost-chatops-plugin-for-alertmanager/-/releases)
+Download `chatops-vX.Y.Z.tar.gz` from the
+[releases](https://github.com/olydorf/mattermost-chatops-plugin-for-alertmanager/releases)
 (check it against `SHA256SUMS`), or build it with `./build.sh`. Then either:
 
 - upload it in **System Console → Plugins → Plugin Management** (needs
@@ -273,17 +275,48 @@ The pipeline ([`.gitlab-ci.yml`](.gitlab-ci.yml)):
 | `build`    | merge requests, `main`, release tags | `./build.sh`; the bundle is a job artifact for 30 days                                 |
 | `publish`  | release tags                         | Uploads the bundle and `SHA256SUMS` to the project's generic package registry          |
 | `release`  | release tags                         | Creates the GitLab release with links to both                                         |
+| `github-release` | release tags                   | Waits until the push mirror has brought the tag to GitHub, then creates the GitHub release with the same bundle and `SHA256SUMS` |
 
 To release:
 
 1. Bump `version` in [`plugin.json`](plugin.json) in a merge request.
 2. After the merge, tag `main` with `v<version>`, e.g. `v0.2.0`. `publish`
-   fails if the tag doesn't match `plugin.json`.
+   fails if the tag doesn't match `plugin.json`. Tags `v*` are protected:
+   only Maintainers can create them.
+
+**GitHub mirror.** Development happens in our GitLab;
+[GitHub](https://github.com/olydorf/mattermost-chatops-plugin-for-alertmanager)
+gets `main` and the tags through GitLab's push mirror (Settings → Repository →
+Mirroring repositories, "Mirror only protected branches", authenticated by an
+SSH deploy key with write access on the GitHub repository). GitHub rulesets
+("Read-only mirror: branches" and "… tags") stop everyone else from creating,
+updating or deleting branches and tags, admins included; only deploy keys
+bypass them. That also blocks merging pull requests on GitHub.
+
+`github-release` uses the CI variable `GITHUB_RELEASE_TOKEN`: a fine-grained
+GitHub token for this repository only, with "Contents: read and write". It's
+protected, so only pipelines of the protected `v*` tags get it. It expires on
+19.12.2027; renew it before then.
+
+GitHub's social preview image (Settings → General → Social preview, uploaded
+by hand) is rendered from [`assets/social-preview.svg`](assets/social-preview.svg):
+`inkscape assets/social-preview.svg --export-type=png`.
 
 Renovate keeps the CI images and Go modules up to date
 ([`renovate.json`](renovate.json)). The `golang` CI image and the `go`
 directive in `go.mod` are one group, so a Go update changes both in the same
 merge request.
+
+## Contributing
+
+The GitHub repository is a read-only mirror; development happens in our own
+GitLab. Issues and pull requests on GitHub are welcome: we review pull requests
+on GitHub and merge them through our GitLab, from where the mirror brings them
+back.
+
+Please report security problems privately through
+[GitHub's vulnerability reporting](https://github.com/olydorf/mattermost-chatops-plugin-for-alertmanager/security/advisories/new),
+not in a public issue.
 
 ## License
 

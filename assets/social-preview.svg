@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <rect width="1280" height="640" fill="#1E325C"/>
+  <g transform="translate(90,128) scale(0.75)" fill="#FFFFFF">
+    <path d="M256 96c-14.4 0-26 11.6-26 26v9.6C176 143.4 138 190.8 138 248v68l-34 40v18h304v-18l-34-40v-68c0-57.2-38-104.6-92-116.4V122c0-14.4-11.6-26-26-26z"/>
+    <path d="M212 392a44 44 0 0 0 88 0z"/>
+  </g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#FFFFFF">
+    <text x="490" y="272" font-size="56" font-weight="700">Mattermost ChatOps</text>
+    <text x="490" y="344" font-size="56" font-weight="700">Plugin for Alertmanager</text>
+    <text x="490" y="414" font-size="27" fill="#C9D3E6">One post per alert · acknowledge &amp; silence · overview</text>
+  </g>
+</svg>
