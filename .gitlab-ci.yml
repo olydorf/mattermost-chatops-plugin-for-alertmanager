@@ -97,7 +97,7 @@ release:
 # otherwise create the tag itself, on its own main.
 github-release:
   stage: release
-  image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e2
+  image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   rules:
     - if: $CI_COMMIT_TAG
   needs:
