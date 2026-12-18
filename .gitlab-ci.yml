@@ -91,3 +91,42 @@ release:
         - name: SHA256SUMS
           url: "${PACKAGE_URL}/${CI_COMMIT_TAG}/SHA256SUMS"
           link_type: other
+
+# GitHub release with the same bundle. The tag reaches GitHub only through the push
+# mirror (GitHub's rulesets let nothing else push), so wait for it first: GitHub would
+# otherwise create the tag itself, on its own main.
+github-release:
+  stage: release
+  image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e2
+  rules:
+    - if: $CI_COMMIT_TAG
+  needs:
+    - job: build
+    - job: publish # checks that the tag matches plugin.json
+      artifacts: false
+  variables:
+    GH_REPO: olydorf/mattermost-chatops-plugin-for-alertmanager
+  script:
+    - apk add --no-cache git github-cli
+    - |
+      set -eu
+      url="https://github.com/$GH_REPO.git"
+      tries=0
+      # The peeled ref (^{}) of an annotated tag sorts last; a lightweight tag has none.
+      until [ "$(git ls-remote "$url" "refs/tags/$CI_COMMIT_TAG" "refs/tags/$CI_COMMIT_TAG^{}" | sort -k2 | tail -n1 | cut -f1)" = "$CI_COMMIT_SHA" ]; do
+        tries=$((tries + 1))
+        if [ "$tries" -gt 40 ]; then
+          echo "$CI_COMMIT_TAG isn't on GitHub at $CI_COMMIT_SHA after 20 minutes; check the push mirror" >&2
+          exit 1
+        fi
+        echo "waiting for the push mirror to bring $CI_COMMIT_TAG to GitHub ($tries/40)"
+        sleep 30
+      done
+      mkdir release
+      cp "dist/chatops-${CI_COMMIT_TAG#v}.tar.gz" "release/chatops-${CI_COMMIT_TAG}.tar.gz"
+      (cd release && sha256sum "chatops-${CI_COMMIT_TAG}.tar.gz" > SHA256SUMS && cat SHA256SUMS)
+      export GH_TOKEN="$GITHUB_RELEASE_TOKEN"
+      gh release view "$CI_COMMIT_TAG" >/dev/null 2>&1 ||
+        gh release create "$CI_COMMIT_TAG" --verify-tag --title "$CI_COMMIT_TAG" --generate-notes \
+          --notes "Plugin bundle and checksum for Mattermost 11.7+. Install via System Console > Plugins > Plugin Management."
+      gh release upload "$CI_COMMIT_TAG" release/* --clobber
