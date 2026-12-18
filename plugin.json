@@ -1,8 +1,8 @@
 {
   "id": "chatops",
   "name": "Mattermost ChatOps Plugin for Alertmanager",
-  "homepage_url": "https://github.com/olydorf/mattermost-chatops-plugin",
-  "support_url": "https://github.com/olydorf/mattermost-chatops-plugin/issues",
+  "homepage_url": "https://github.com/olydorf/mattermost-chatops-plugin-for-alertmanager",
+  "support_url": "https://github.com/olydorf/mattermost-chatops-plugin-for-alertmanager/issues",
   "description": "Alertmanager alerts as chat-ops posts: one post per alert that turns resolved, acknowledge and silence buttons, and a pinned overview table of open alerts.",
   "version": "0.5.2",
   "min_server_version": "11.7.0",

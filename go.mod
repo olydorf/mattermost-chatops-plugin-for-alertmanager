@@ -1,4 +1,4 @@
-module github.com/olydorf/mattermost-chatops-plugin
+module github.com/olydorf/mattermost-chatops-plugin-for-alertmanager
 
 go 1.27.5
 

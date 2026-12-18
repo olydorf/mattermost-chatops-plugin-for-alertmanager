@@ -93,7 +93,7 @@ so the overview channel stays quiet.
 ### 2. Install
 
 Download `chatops-vX.Y.Z.tar.gz` from the project's
-[releases](https://gitlab.olydorf.com/it/mattermost-chatops-plugin/-/releases)
+[releases](https://gitlab.olydorf.com/it/mattermost-chatops-plugin-for-alertmanager/-/releases)
 (check it against `SHA256SUMS`), or build it with `./build.sh`. Then either:
 
 - upload it in **System Console → Plugins → Plugin Management** (needs
