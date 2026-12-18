@@ -1,4 +1,4 @@
-module gitlab.olydorf.com/it/mattermost-chatops-plugin
+module github.com/olydorf/mattermost-chatops-plugin
 
 go 1.27.5
 

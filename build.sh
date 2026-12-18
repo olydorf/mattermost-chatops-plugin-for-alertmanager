@@ -15,7 +15,7 @@ done
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/chatops/server"
-cp plugin.json "$stage/chatops/"
+cp plugin.json LICENSE NOTICE "$stage/chatops/"
 cp -r server/dist "$stage/chatops/server/"
 mkdir -p dist
 # Without these, macOS tar adds ._* AppleDouble entries that Mattermost rejects as a second top-level dir.

@@ -47,12 +47,12 @@ func TestActionRefusedForNonMembers(t *testing.T) {
 
 func TestActionRefusedForAnotherAlertsPost(t *testing.T) {
 	p, api := newTestPlugin(t)
-	api.On("GetUser", "marco").Return(&model.User{Id: "marco", Username: "marco"}, nil)
-	api.On("GetChannelMember", "alerts-channel", "marco").Return(&model.ChannelMember{}, nil)
+	api.On("GetUser", "alice").Return(&model.User{Id: "alice", Username: "alice"}, nil)
+	api.On("GetChannelMember", "alerts-channel", "alice").Return(&model.ChannelMember{}, nil)
 	rec, _ := json.Marshal(&alertRecord{Fingerprint: "fp1", PostID: "post1", Labels: map[string]string{"alertname": "X"}})
 	api.On("KVGet", alertKeyPrefix+"fp1").Return(rec, nil)
 
-	if got := clickButton(t, p, "marco", "post-of-other-alert", "ack", "fp1"); !strings.Contains(got, "doesn't belong") {
+	if got := clickButton(t, p, "alice", "post-of-other-alert", "ack", "fp1"); !strings.Contains(got, "doesn't belong") {
 		t.Errorf("mismatched post got %q", got)
 	}
 }

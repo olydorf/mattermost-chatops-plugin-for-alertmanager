@@ -32,7 +32,7 @@ func TestOverviewOrderAndEscaping(t *testing.T) {
 	warnOld := rec("1", "Disk Usage", "warning", "Disk | 91%", now.Add(-3*time.Hour))
 	crit := rec("2", "Monitor down", "critical", "wiki down", now.Add(-10*time.Minute))
 	silencedCrit := rec("3", "Monitor down", "critical", "cloud down", now.Add(-time.Minute))
-	silencedCrit.SilenceID, silencedCrit.SilencedBy, silencedCrit.SilencedTill = "s", "marco", now.Add(time.Hour)
+	silencedCrit.SilenceID, silencedCrit.SilencedBy, silencedCrit.SilencedTill = "s", "alice", now.Add(time.Hour)
 
 	ctx := testCtx(now)
 	ctx.tableLayout = true
@@ -59,8 +59,8 @@ func TestOverviewOrderAndEscaping(t *testing.T) {
 func TestOverviewList(t *testing.T) {
 	now := time.Date(2026, 11, 26, 18, 0, 0, 0, time.UTC)
 	crit := rec("2", "Monitor down", "critical", "wiki | down", now.Add(-10*time.Minute))
-	crit.AckBy, crit.AckAt = "marco", now.Add(-5*time.Minute)
-	crit.SilenceID, crit.SilencedBy, crit.SilencedTill = "s", "marco", now.Add(time.Hour)
+	crit.AckBy, crit.AckAt = "alice", now.Add(-5*time.Minute)
+	crit.SilenceID, crit.SilencedBy, crit.SilencedTill = "s", "alice", now.Add(time.Hour)
 	warn := rec("1", "Disk Usage", "warning", "Disk Usage", now.Add(-3*time.Hour)) // summary = name
 
 	msg := overviewMessage([]*alertRecord{warn, crit}, testCtx(now))
@@ -72,7 +72,7 @@ func TestOverviewList(t *testing.T) {
 		"- 🔴 **[Monitor down](https://mm.example.org/it/pl/post2)**\n" +
 		"  wiki | down\n" +
 		"  since 26.11. 17:50 · 10m\n" +
-		"  👀 marco 17:55\n" +
+		"  👀 alice 17:55\n" +
 		"  🔕 until 19:00\n" +
 		"\n_Updated 26.11. 18:00_"
 	if msg != want {
@@ -105,13 +105,13 @@ func TestOverviewStaysWithinBudget(t *testing.T) {
 func TestAlertAttachmentStates(t *testing.T) {
 	now := time.Now()
 	ctx := testCtx(now)
-	r := rec("1", "CPU Usage", "critical", "CPU over 90% on server-01", now.Add(-time.Hour))
+	r := rec("1", "CPU Usage", "critical", "CPU over 90% on worker-01", now.Add(-time.Hour))
 
 	att := alertAttachment(r, ctx)
-	if msg := alertMessage(r, ctx); msg != "🔴 **Firing:** CPU Usage: CPU over 90% on server-01 · @channel" {
+	if msg := alertMessage(r, ctx); msg != "🔴 **Firing:** CPU Usage: CPU over 90% on worker-01 · @channel" {
 		t.Errorf("firing message %q", msg)
 	}
-	if att.Color != colorCritical || att.Title != "🔥 Firing: CPU Usage · CPU over 90% on server-01" || att.Text != "Checks CPU Usage" {
+	if att.Color != colorCritical || att.Title != "🔥 Firing: CPU Usage · CPU over 90% on worker-01" || att.Text != "Checks CPU Usage" {
 		t.Errorf("firing: color %s title %q text %q", att.Color, att.Title, att.Text)
 	}
 	if len(att.Actions) != 3 {
@@ -125,7 +125,7 @@ func TestAlertAttachmentStates(t *testing.T) {
 		t.Errorf("fields: got %s, want Severity,Since (no labels)", got)
 	}
 
-	r.AckBy, r.AckAt = "marco", now
+	r.AckBy, r.AckAt = "alice", now
 	att = alertAttachment(r, ctx)
 	if len(att.Actions) != 2 {
 		t.Errorf("acknowledged: want 2 silence buttons, got %d", len(att.Actions))
@@ -201,12 +201,12 @@ func TestMentionDropsOnceSomeoneTakesIt(t *testing.T) {
 	now := time.Now()
 	ctx := testCtx(now)
 	r := rec("1", "Monitor down", "critical", "wiki down", now.Add(-time.Minute))
-	r.AckBy, r.AckAt = "marco", now
+	r.AckBy, r.AckAt = "alice", now
 	if msg := alertMessage(r, ctx); strings.Contains(msg, "@channel") {
 		t.Errorf("acknowledged alert still mentions: %q", msg)
 	}
 	r.AckBy = ""
-	r.SilenceID, r.SilencedBy, r.SilencedTill = "s", "marco", now.Add(time.Hour)
+	r.SilenceID, r.SilencedBy, r.SilencedTill = "s", "alice", now.Add(time.Hour)
 	if msg := alertMessage(r, ctx); strings.Contains(msg, "@channel") {
 		t.Errorf("silenced alert still mentions: %q", msg)
 	}

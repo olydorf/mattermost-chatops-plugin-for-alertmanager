@@ -1,4 +1,4 @@
-# Mattermost ChatOps Plugin
+# Mattermost ChatOps Plugin for Alertmanager
 
 A server-only Mattermost plugin that turns Prometheus Alertmanager webhooks into
 chat-ops posts:
@@ -23,17 +23,17 @@ Alert post in the alert channel (colour bar: red critical, orange warning, grey
 silenced, green resolved):
 
 ```
-🔴 Firing: RAM Usage: RAM over 90% on server-02
-│ 🔥 Firing: RAM Usage · RAM over 90% on server-02      ← links to the alert rule
+🔴 Firing: RAM Usage: RAM over 90% on worker-02
+│ 🔥 Firing: RAM Usage · RAM over 90% on worker-02      ← links to the alert rule
 │ Checks ram usage                                      ← description annotation
 │ Severity 🔴 critical      Folder Server Alerts
 │ Since    26.11. 18:35
-│ Status   👀 acknowledged by @marco at 26.11. 18:43
+│ Status   👀 acknowledged by @alice at 26.11. 18:43
 │ [🔕 Silence 1h] [🔕 Silence 24h]
 ```
 
 A silenced alert shows `🔕 Silenced: …` in both lines, a second Status line
-(`🔕 silenced by @marco until 26.11. 19:43`) and an 🔔 Unsilence button.
+(`🔕 silenced by @alice until 26.11. 19:43`) and an 🔔 Unsilence button.
 
 Overview in the overview channel, as a list (default):
 
@@ -41,11 +41,11 @@ Overview in the overview channel, as a list (default):
 🚨 Open alerts: 2 (1 critical)
 
 • 🔴 Monitor down
-  wiki.olydorf.com is down
+  wiki.example.com is down
   since 26.11. 18:19 · 22m
-  👀 marco 18:34
+  👀 alice 18:34
 • 🟠 Disk Usage
-  Disk 91% full on server-02
+  Disk 91% full on worker-02
   since 26.11. 16:56 · 2h 0m
   🔥 firing
 
@@ -63,8 +63,8 @@ screen in the mobile app:
 ```
 🚨 Open alerts: 2 (1 critical)
 |    | Alert          | Summary                   | Since              | Status           |
-| 🔴 | Monitor down   | wiki.olydorf.com is down  | 26.11. 18:19 (22m) | 👀 marco 18:34   |
-| 🟠 | Disk Usage     | Disk 91% full on server-02| 26.11. 16:56 (2h)  | 🔥 firing        |
+| 🔴 | Monitor down   | wiki.example.com is down  | 26.11. 18:19 (22m) | 👀 alice 18:34   |
+| 🟠 | Disk Usage     | Disk 91% full on worker-02| 26.11. 16:56 (2h)  | 🔥 firing        |
 ```
 
 Alerts are sorted by severity, then newest first; silenced alerts go last.
@@ -102,11 +102,11 @@ Download `chatops-vX.Y.Z.tar.gz` from the project's
 
 ### 3. Settings
 
-**System Console → Plugins → Mattermost ChatOps Plugin**:
+**System Console → Plugins → Mattermost ChatOps Plugin for Alertmanager**:
 
 | Setting               | Example                    | Notes                                                                                     |
 | --------------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
-| Team                  | `it`                       | Team URL name                                                                             |
+| Team                  | `ops`                      | Team URL name                                                                             |
 | Channel               | `alerts`                   | Channel URL name for the alert posts                                                      |
 | Overview channel      | `alert-overview`           | Empty turns the overview off. Changing it moves the overview to the new channel.          |
 | Overview layout       | `list`                     | `list` (two lines per alert, fits phones) or `table`                                      |
@@ -171,7 +171,7 @@ receivers:
 - **Resolved:** the original post is edited (silent); a reply in its thread
   carries `@channel` when the setting matches. It names the alert, since the
   notification shows only the reply:
-  `✅ Resolved: Disk Usage: Disk 91% full on server-02 · after 2h 0m · @channel`.
+  `✅ Resolved: Disk Usage: Disk 91% full on worker-02 · after 2h 0m · @channel`.
 - **Repeats** from Alertmanager don't create posts, so they don't notify.
 - Mentions inside attachments don't notify in Mattermost, so the mention is
   in the post text, not the card.
@@ -229,7 +229,7 @@ Alertmanager isn't reachable from the Mattermost server, leave the URL empty:
 - **Webhook token.** The plugin authenticates webhooks only by the bearer
   token. Keep it out of logs and repos.
 - **Markdown tables** can't hold line breaks, so the overview's status is
-  shortened (`👀 marco 18:34 · 🔕 until 19:43`) in the table layout.
+  shortened (`👀 alice 18:34 · 🔕 until 19:43`) in the table layout.
 
 ## Development
 
@@ -268,7 +268,7 @@ The pipeline ([`.gitlab-ci.yml`](.gitlab-ci.yml)):
 
 | Job        | When                                 | Does                                                                                   |
 | ---------- | ------------------------------------ | -------------------------------------------------------------------------------------- |
-| `gitleaks` | merge requests                       | Secret scan, from [`it/pipeline-templates`](https://gitlab.olydorf.com/it/pipeline-templates) |
+| `gitleaks` | merge requests                       | Secret scan, from a shared template in our GitLab                                      |
 | `test`     | merge requests, `main`, release tags | `gofmt` check, `go vet`, unit tests                                                    |
 | `build`    | merge requests, `main`, release tags | `./build.sh`; the bundle is a job artifact for 30 days                                 |
 | `publish`  | release tags                         | Uploads the bundle and `SHA256SUMS` to the project's generic package registry          |
@@ -284,3 +284,11 @@ Renovate keeps the CI images and Go modules up to date
 ([`renovate.json`](renovate.json)). The `golang` CI image and the `go`
 directive in `go.mod` are one group, so a Go update changes both in the same
 merge request.
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Studenten im Olympiazentrum e.V.
+
+Developed and used by the IT team of Studenten im Olympiazentrum e.V.
+([olydorf.com](https://olydorf.com)). We maintain it for our own use; no
+support is promised.
