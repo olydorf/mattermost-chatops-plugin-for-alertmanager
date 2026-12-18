@@ -273,15 +273,13 @@ The pipeline ([`.gitlab-ci.yml`](.gitlab-ci.yml)):
 | `gitleaks` | merge requests                       | Secret scan, from a shared template in our GitLab                                      |
 | `test`     | merge requests, `main`, release tags | `gofmt` check, `go vet`, unit tests                                                    |
 | `build`    | merge requests, `main`, release tags | `./build.sh`; the bundle is a job artifact for 30 days                                 |
-| `publish`  | release tags                         | Uploads the bundle and `SHA256SUMS` to the project's generic package registry          |
-| `release`  | release tags                         | Creates the GitLab release with links to both                                         |
-| `github-release` | release tags                   | Waits until the push mirror has brought the tag to GitHub, then creates the GitHub release with the same bundle and `SHA256SUMS` |
+| `github-release` | release tags                   | Checks the tag against `plugin.json`, waits until the push mirror has brought the tag to GitHub, then creates the GitHub release with the bundle and `SHA256SUMS` |
 
 To release:
 
 1. Bump `version` in [`plugin.json`](plugin.json) in a merge request.
-2. After the merge, tag `main` with `v<version>`, e.g. `v0.2.0`. `publish`
-   fails if the tag doesn't match `plugin.json`. Tags `v*` are protected:
+2. After the merge, tag `main` with `v<version>`, e.g. `v0.2.0`.
+   `github-release` fails if the tag doesn't match `plugin.json`. Tags `v*` are protected:
    only Maintainers can create them.
 
 **GitHub mirror.** Development happens in our GitLab;
@@ -299,8 +297,10 @@ protected, so only pipelines of the protected `v*` tags get it. It expires on
 19.12.2027; renew it before then.
 
 GitHub's social preview image (Settings → General → Social preview, uploaded
-by hand) is rendered from [`assets/social-preview.svg`](assets/social-preview.svg):
-`inkscape assets/social-preview.svg --export-type=png`.
+by hand) is [`assets/social-preview.png`](assets/social-preview.png), rendered
+from [`assets/social-preview.svg`](assets/social-preview.svg) with
+`inkscape assets/social-preview.svg --export-type=png`. After changing the SVG,
+export it again and upload the new PNG.
 
 Renovate keeps the CI images and Go modules up to date
 ([`renovate.json`](renovate.json)). The `golang` CI image and the `go`

@@ -1,4 +1,4 @@
-# Tests and builds the plugin bundle; a vX.Y.Z tag publishes it as a release. See README.md "CI".
+# Tests and builds the plugin bundle; a vX.Y.Z tag publishes it as a GitHub release. See README.md "CI".
 
 include:
   - project: "it/pipeline-templates"
@@ -16,9 +16,6 @@ stages:
   - test
   - build
   - release
-
-variables:
-  PACKAGE_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/chatops"
 
 .go:
   image: golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f
@@ -51,48 +48,7 @@ build:
     paths: [dist/]
     expire_in: 30 days
 
-publish:
-  extends: .go
-  stage: release
-  rules:
-    - if: $CI_COMMIT_TAG
-  needs: [build]
-  cache: []
-  script:
-    - |
-      set -eu
-      bundle="dist/chatops-${CI_COMMIT_TAG#v}.tar.gz"
-      [ -f "$bundle" ] || { echo "tag $CI_COMMIT_TAG doesn't match the version in plugin.json" >&2; exit 1; }
-      mkdir release
-      cp "$bundle" "release/chatops-${CI_COMMIT_TAG}.tar.gz"
-      (cd release && sha256sum "chatops-${CI_COMMIT_TAG}.tar.gz" > SHA256SUMS && cat SHA256SUMS)
-      for f in release/*; do
-        curl -fsS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$f" "${PACKAGE_URL}/${CI_COMMIT_TAG}/$(basename "$f")"
-        echo
-      done
-
-release:
-  stage: release
-  image: registry.gitlab.com/gitlab-org/release-cli:v0.24.0@sha256:3f52d526f48e8d10625c722fa6d6423ee82aadeae1b1aa91f07b62551d96dacf
-  rules:
-    - if: $CI_COMMIT_TAG
-  needs: [publish]
-  script:
-    - echo "Releasing $CI_COMMIT_TAG"
-  release:
-    tag_name: $CI_COMMIT_TAG
-    name: $CI_COMMIT_TAG
-    description: "Plugin bundle and checksum for Mattermost 11.7+. Install via System Console > Plugins > Plugin Management."
-    assets:
-      links:
-        - name: "chatops-${CI_COMMIT_TAG}.tar.gz"
-          url: "${PACKAGE_URL}/${CI_COMMIT_TAG}/chatops-${CI_COMMIT_TAG}.tar.gz"
-          link_type: package
-        - name: SHA256SUMS
-          url: "${PACKAGE_URL}/${CI_COMMIT_TAG}/SHA256SUMS"
-          link_type: other
-
-# GitHub release with the same bundle. The tag reaches GitHub only through the push
+# GitHub release of the bundle. The tag reaches GitHub only through the push
 # mirror (GitHub's rulesets let nothing else push), so wait for it first: GitHub would
 # otherwise create the tag itself, on its own main.
 github-release:
@@ -100,16 +56,15 @@ github-release:
   image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   rules:
     - if: $CI_COMMIT_TAG
-  needs:
-    - job: build
-    - job: publish # checks that the tag matches plugin.json
-      artifacts: false
+  needs: [build]
   variables:
     GH_REPO: olydorf/mattermost-chatops-plugin-for-alertmanager
   script:
     - apk add --no-cache git github-cli
     - |
       set -eu
+      bundle="dist/chatops-${CI_COMMIT_TAG#v}.tar.gz"
+      [ -f "$bundle" ] || { echo "tag $CI_COMMIT_TAG doesn't match the version in plugin.json" >&2; exit 1; }
       url="https://github.com/$GH_REPO.git"
       tries=0
       # The peeled ref (^{}) of an annotated tag sorts last; a lightweight tag has none.
@@ -123,7 +78,7 @@ github-release:
         sleep 30
       done
       mkdir release
-      cp "dist/chatops-${CI_COMMIT_TAG#v}.tar.gz" "release/chatops-${CI_COMMIT_TAG}.tar.gz"
+      cp "$bundle" "release/chatops-${CI_COMMIT_TAG}.tar.gz"
       (cd release && sha256sum "chatops-${CI_COMMIT_TAG}.tar.gz" > SHA256SUMS && cat SHA256SUMS)
       export GH_TOKEN="$GITHUB_RELEASE_TOKEN"
       gh release view "$CI_COMMIT_TAG" >/dev/null 2>&1 ||
