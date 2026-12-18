@@ -297,8 +297,10 @@ protected, so only pipelines of the protected `v*` tags get it. It expires on
 19.12.2027; renew it before then.
 
 GitHub's social preview image (Settings → General → Social preview, uploaded
-by hand) is rendered from [`assets/social-preview.svg`](assets/social-preview.svg):
-`inkscape assets/social-preview.svg --export-type=png`.
+by hand) is [`assets/social-preview.png`](assets/social-preview.png), rendered
+from [`assets/social-preview.svg`](assets/social-preview.svg) with
+`inkscape assets/social-preview.svg --export-type=png`. After changing the SVG,
+export it again and upload the new PNG.
 
 Renovate keeps the CI images and Go modules up to date
 ([`renovate.json`](renovate.json)). The `golang` CI image and the `go`
