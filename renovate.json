@@ -1,13 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "local>it/renovate-runner"
   ],
-  "schedule": [
-    "after 9pm on sunday"
-  ],
-  "prHourlyLimit": 0,
-  "prConcurrentLimit": 0,
   "postUpdateOptions": [
     "gomodTidy"
   ],
