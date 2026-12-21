@@ -96,7 +96,8 @@ so the overview channel stays quiet.
 
 Download `chatops-vX.Y.Z.tar.gz` from the
 [releases](https://github.com/olydorf/mattermost-chatops-plugin-for-alertmanager/releases)
-(check it against `SHA256SUMS`), or build it with `./build.sh`. Then either:
+(check it against `SHA256SUMS`), or build it with `./build.sh`. What changed
+in each version is in [`CHANGELOG.md`](CHANGELOG.md). Then either:
 
 - upload it in **System Console → Plugins → Plugin Management** (needs
   `PluginSettings.EnableUploads`), or
@@ -273,11 +274,14 @@ The pipeline ([`.gitlab-ci.yml`](.gitlab-ci.yml)):
 | `gitleaks` | merge requests                       | Secret scan, from a shared template in our GitLab                                      |
 | `test`     | merge requests, `main`, release tags | `gofmt` check, `go vet`, unit tests                                                    |
 | `build`    | merge requests, `main`, release tags | `./build.sh`; the bundle is a job artifact for 30 days                                 |
-| `github-release` | release tags                   | Checks the tag against `plugin.json`, waits until the push mirror has brought the tag to GitHub, then creates the GitHub release with the bundle and `SHA256SUMS` |
+| `github-release` | release tags                   | Checks the tag against `plugin.json` and takes the release notes from the version's section in `CHANGELOG.md` (fails if there is none), waits until the push mirror has brought the tag to GitHub, then creates the GitHub release with the bundle and `SHA256SUMS` |
 
 To release:
 
-1. Bump `version` in [`plugin.json`](plugin.json) in a merge request.
+1. In a merge request, bump `version` in [`plugin.json`](plugin.json) and
+   turn the "Unreleased" section of [`CHANGELOG.md`](CHANGELOG.md) into a
+   section for the new version, with its date and compare link. That section
+   becomes the GitHub release notes; `./release-notes.sh <version>` shows them.
 2. After the merge, tag `main` with `v<version>`, e.g. `v0.2.0`.
    `github-release` fails if the tag doesn't match `plugin.json`. Tags `v*` are protected:
    only Maintainers can create them.
