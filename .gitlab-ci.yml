@@ -65,6 +65,9 @@ github-release:
       set -eu
       bundle="dist/chatops-${CI_COMMIT_TAG#v}.tar.gz"
       [ -f "$bundle" ] || { echo "tag $CI_COMMIT_TAG doesn't match the version in plugin.json" >&2; exit 1; }
+      # Release notes from the version's CHANGELOG.md section; fails if there is none.
+      ./release-notes.sh "${CI_COMMIT_TAG#v}" > notes.md
+      cat notes.md
       url="https://github.com/$GH_REPO.git"
       tries=0
       # The peeled ref (^{}) of an annotated tag sorts last; a lightweight tag has none.
@@ -81,7 +84,9 @@ github-release:
       cp "$bundle" "release/chatops-${CI_COMMIT_TAG}.tar.gz"
       (cd release && sha256sum "chatops-${CI_COMMIT_TAG}.tar.gz" > SHA256SUMS && cat SHA256SUMS)
       export GH_TOKEN="$GITHUB_RELEASE_TOKEN"
-      gh release view "$CI_COMMIT_TAG" >/dev/null 2>&1 ||
-        gh release create "$CI_COMMIT_TAG" --verify-tag --title "$CI_COMMIT_TAG" --generate-notes \
-          --notes "Plugin bundle and checksum for Mattermost 11.7+. Install via System Console > Plugins > Plugin Management."
+      if gh release view "$CI_COMMIT_TAG" >/dev/null 2>&1; then
+        gh release edit "$CI_COMMIT_TAG" --notes-file notes.md
+      else
+        gh release create "$CI_COMMIT_TAG" --verify-tag --title "$CI_COMMIT_TAG" --notes-file notes.md
+      fi
       gh release upload "$CI_COMMIT_TAG" release/* --clobber
