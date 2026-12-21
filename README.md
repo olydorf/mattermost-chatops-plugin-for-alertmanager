@@ -307,9 +307,10 @@ from [`assets/social-preview.svg`](assets/social-preview.svg) with
 export it again and upload the new PNG.
 
 Renovate keeps the CI images and Go modules up to date
-([`renovate.json`](renovate.json)). The `golang` CI image and the `go`
-directive in `go.mod` are one group, so a Go update changes both in the same
-merge request.
+([`renovate.json`](renovate.json), which extends an internal shared preset).
+The `golang` CI image and the `go` directive in `go.mod` are one group, so a Go
+update changes both in the same merge request. All other minor, patch and
+digest updates come together in one "non-major updates" merge request.
 
 ## Contributing
 
